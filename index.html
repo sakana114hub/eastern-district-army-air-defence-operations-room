@@ -3202,8 +3202,12 @@ function updateHUD(){
 // broadcast / false-alarm tallies. No real newspaper's name is used: the
 // masthead paper 「帝都防空日報」 is invented, and no casualty figures are
 // printed — the paper reports damage and fires qualitatively, exactly as the
-// game's own ground reports established them.
+// game's own ground reports established them. One deliberate exception:
+// the paper's announced kill total is the official, inflated figure —
+// the real G.kills plus 20 — while the game's own 戦闘詳報 keeps the
+// true count.
 function buildNewspaper(total, score, prodTotal, grade){
+  var announcedKills=G.kills+20;
   var res=G.results.slice().sort(function(a,b){ return b.dmg-a.dmg; });
   var worst=res[0]||null;
   var mm=/昭和(\d+)年(\d+)月/.exec(G.scen.timeLabel||'');
@@ -3271,7 +3275,7 @@ function buildNewspaper(total, score, prodTotal, grade){
   var artFight='';
   var fu=G.fighters.filter(function(f){ return f.kills>0; }).sort(function(a,b){ return b.kills-a.kills; });
   if(G.kills>0){
-    artFight='確認された撃墜・撃破は合計'+G.kills+'機。';
+    artFight='確認された撃墜・撃破は合計'+announcedKills+'機。';
     if(fu.length) artFight+='迎撃の戦果は、'+fu.map(function(f){ return f.name+'（'+f.type+'）'+f.kills+'機'; }).join('、')+'と伝えられる。';
     if(preLosses>0) artFight+='このうち'+preLosses+'機は投弾前に失われたもので、敵編隊の隊形と投弾はその分乱れたと見られる。';
     if(engagedMin>0) artFight+='戦闘機隊の交戦は延べ'+engagedMin+'分に及んだ。';
@@ -3323,8 +3327,8 @@ function buildNewspaper(total, score, prodTotal, grade){
   // only through the fire reports and the target-by-target box). ----
   var official;
   if(res.length===0) official='東部軍管区発表によれば、'+timeWord+'、敵機の来襲はなかった。警戒網は厳重に備えを固め、備えは万全、防空は鉄の守りである。国民は安堵し、平常の営みに復されたい。';
-  else if(score<=55) official='東部軍管区発表によれば、来襲した敵編隊は我が陸鷲の敢闘の前に遁走し、被害は僅少である。撃墜・撃破は '+G.kills+'機と発表された。備えは万全、防空は鉄の守りであり、国民は安堵されたい。';
-  else official='東部軍管区発表によれば、来襲した敵機 '+bombCount+'機は我が防空隊の前に盲爆し、被害は僅少なる模様である。撃墜・撃破は '+G.kills+'機と発表された。備えは万全、防空は鉄の守りであり、国民は安堵されたい。';
+  else if(score<=55) official='東部軍管区発表によれば、来襲した敵編隊は我が陸鷲の敢闘の前に遁走し、被害は僅少である。撃墜・撃破は '+announcedKills+'機と発表された。備えは万全、防空は鉄の守りであり、国民は安堵されたい。';
+  else official='東部軍管区発表によれば、来襲した敵機 '+bombCount+'機は我が防空隊の前に盲爆し、被害は僅少なる模様である。撃墜・撃破は '+announcedKills+'機と発表された。備えは万全、防空は鉄の守りであり、国民は安堵されたい。';
   return '<section class="paper" aria-label="翌日の新聞（架空の戦時紙面）">'+
     '<div class="paper-top"><span>'+dateLine+'</span><span>第 一 面</span><span>帝都防空日報社</span></div>'+
     '<h4 class="paper-name">帝都防空日報</h4>'+
