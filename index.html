@@ -139,7 +139,15 @@ select{background:var(--panel2);color:var(--ink);border:1px solid var(--line2);m
 /* ===== 3D operations room ===== */
 .side{transform-style:preserve-3d}
 aside.side:first-of-type .infopanel{transform:rotateY(11deg);transform-origin:100% 50%}
-aside.side:last-of-type .infopanel{transform:rotateY(-11deg);transform-origin:0 50%}
+/* The right board gets its OWN perspective context instead of sharing the
+   shell's 3D rendering context: in the shared context the centre stage's
+   planes cut across the board's left edge and hid its first column behind
+   the side panel's background. Rendered in its own context the board is one
+   flattened layer — nothing can slide over it. It is also made a touch
+   narrower so the 3D magnification of its far (right) edge still lands
+   inside its column and the whole board, frame included, stays on screen. */
+aside.side:last-of-type{transform-style:flat;perspective:1500px;perspective-origin:0 40%}
+aside.side:last-of-type .infopanel{transform:rotateY(-11deg);transform-origin:0 50%;width:calc(100% - 12px)}
 .ceilingbeam{height:14px;margin:0 -20px;background:linear-gradient(180deg,#3d3a2c,#24231c);border-bottom:2px solid #0e0f0c;box-shadow:0 8px 14px rgba(0,0,0,.45)}
 .floorwrap{margin-top:16px;margin-bottom:128px;perspective:900px;perspective-origin:50% 0}
 .floorsection{background:linear-gradient(180deg,#2b2419,#1d1912);border:1px solid #55452c;padding:10px;box-shadow:0 18px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,230,160,.12)}
@@ -194,6 +202,11 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
 .m-close{display:none;width:100%;margin-top:12px}
 @media (max-width:820px){.m-close{display:block}}
 @media (max-width:820px){
+  /* keep the page exactly viewport-wide: the ceiling beam's negative margins
+     and the off-screen drawers otherwise widen the page a few pixels past
+     the screen, which leaves the whole room sitting slightly left of centre */
+  html,body{overflow-x:hidden;overflow-x:clip}
+  .ceilingbeam{margin:0 -6px}
   /* the title flow is an in-flow full-screen section (not a fixed overlay): while it
      is open the rest of the room is hidden, so it reads as a title screen — and being
      in normal flow it always sizes to the document width, never past it */
@@ -245,6 +258,27 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
   .log{height:46vh;font-size:12.5px}
   .report{padding:12px}
   table{font-size:12px}
+}
+/* ===== Phone landscape: hide only the difficulty / start bar once the
+   operation has started =====
+   A phone held sideways is wider than the 820px phone breakpoint, so the PC
+   header and the difficulty / start bar appear — and on a screen only
+   ~400px tall the start bar eats the height the boards need. So once the
+   start button closes the title flow (#mFlow.show), the start bar alone is
+   hidden. The header bar stays, slimmed down, because it carries the
+   controls play still needs: pause, the time-pace select, the sound toggle
+   and the clock — the pause / pace controls are revealed here for that.
+   While the title flow is open the start bar stays, so difficulty can
+   still be chosen and the operation started in landscape too. Narrower
+   landscape phones (<=820px) keep their compact top bar with pause / pace. */
+@media (min-width:821px) and (max-width:1100px) and (orientation:landscape) and (max-height:540px){
+  body:not(:has(#mFlow.show)) .startbar{display:none}
+  .topbar{padding:5px 10px;gap:6px}
+  .topbar h1{font-size:15px}
+  .topbar h1 small{display:none}
+  .stamp{display:none}
+  .clockbox .t{font-size:18px}
+  #mPauseBtn,#mPaceSel{display:inline-block!important}
 }
 @media (prefers-reduced-motion:reduce){.m-badge.show{animation:none}.shell>aside.side{transition:none}}
 </style>
