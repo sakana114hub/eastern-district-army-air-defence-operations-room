@@ -1345,7 +1345,11 @@ function selectMaleJaVoice(){
 // new utterances join a queue and each starts only when the previous
 // one's onend/onerror fires. Priorities only reorder the WAITING
 // queue (broadcasts and alerts ahead of plain reports); the voice
-// actually speaking is always allowed to finish. A watchdog plus a
+// actually speaking is always allowed to finish. If readings pile
+// up, the waiting queue is pruned in speakJa (see the backlog policy
+// there): plain reports keep only the newest — older waiting ones
+// are cancelled unsaid — while key events, alerts and broadcasts
+// are kept and read first. A watchdog plus a
 // periodic resume() guard against the known platform stalls (Chrome
 // pausing long utterances, a lost onend), recovering by advancing
 // the queue instead of going silent for the rest of the session.
@@ -1407,14 +1411,17 @@ function speakNextInQueue(){
   try{ ss.resume(); }catch(e){}
   try{ ss.speak(u); }catch(e){ speechQueueAdvance(id); }
 }
-function speakJa(text, kind, priority){ // kind: 'broadcast' | 'report' | 'alert'
+function speakJa(text, kind, priority){ // kind: 'broadcast' | 'alert' | 'event' | 'report'
   if(!TTS.on) return;
   if(!text) return;
   try{
     if(!('speechSynthesis' in window)||typeof window.SpeechSynthesisUtterance==='undefined') return;
     var ss=window.speechSynthesis;
     try{ ss.resume(); }catch(e){} // a stuck-paused synthesiser stays silent otherwise
-    var prio= (typeof priority==='number')? priority : (kind==='broadcast'? 2 : 0);
+    // Priorities: 2 = alerts and the 東部軍管区情報 broadcast (never
+    // dropped, read first), 1 = key events (発進・射撃・投弾 — ahead
+    // of plain reports), 0 = plain incoming reports.
+    var prio= (typeof priority==='number')? priority : (kind==='broadcast'||kind==='alert'? 2 : kind==='event'? 1 : 0);
     if(prio<2){
       // Never talk over a broadcast: while one is speaking or already
       // waiting its turn, plain reports and events are dropped, as
@@ -1424,6 +1431,17 @@ function speakJa(text, kind, priority){ // kind: 'broadcast' | 'report' | 'alert
     }
     // The identical line is already waiting: saying it twice adds nothing.
     for(var d=0;d<TTS._queue.length;d++){ if(TTS._queue[d].text===text) return; }
+    // ---- Backlog policy: when readings pile up, the WAITING queue
+    // keeps only what still matters. A plain report goes stale within
+    // seconds, so every arrival first cancels the plain reports still
+    // waiting — only the newest report (the one just arrived, when it
+    // is one) is ever read, and an important arrival likewise clears
+    // waiting reports that would be old news by the time it finished.
+    // Key events, alerts and broadcasts already waiting are never
+    // cancelled here. The utterance actually speaking is also never
+    // cancelled: cutting a voice off mid-line is what used to wedge
+    // the synthesiser silent, and each line is only a few seconds.
+    TTS._queue=TTS._queue.filter(function(qi){ return qi.prio>=1; });
     var item={text:text, kind:kind, prio:prio, waited:false};
     // Insert behind everything of equal or higher priority, ahead of
     // lower-priority items still waiting (never ahead of the voice
@@ -1431,12 +1449,12 @@ function speakJa(text, kind, priority){ // kind: 'broadcast' | 'report' | 'alert
     var at=TTS._queue.length;
     for(var i=0;i<TTS._queue.length;i++){ if(TTS._queue[i].prio<prio){ at=i; break; } }
     TTS._queue.splice(at,0,item);
-    // Cap the backlog so a burst of reports cannot talk for minutes:
-    // when full, the lowest-priority, oldest waiting report is shed;
-    // broadcasts and alerts are never shed.
+    // Final guard cap: if important items alone ever pile past the
+    // cap, shed the OLDEST of the lowest priority still waiting;
+    // broadcasts and alerts (prio 2) are never shed.
     while(TTS._queue.length>4){
-      var shed=-1;
-      for(var s=TTS._queue.length-1;s>=0;s--){ if(TTS._queue[s].prio<2){ shed=s; break; } }
+      var shed=-1, shedPrio=99;
+      for(var s=0;s<TTS._queue.length;s++){ if(TTS._queue[s].prio<2&&TTS._queue[s].prio<shedPrio){ shedPrio=TTS._queue[s].prio; shed=s; } }
       if(shed<0) break;
       TTS._queue.splice(shed,1);
     }
@@ -1536,8 +1554,9 @@ function speakReportShort(rep,e,bi){
 // ---- Key-event speech: the moments the room must not miss are also
 // spoken — a squadron scrambling （発進）, an AA battery opening fire
 // （射撃中）, bombs falling on a city （投弾）. Same unified 読み上げ
-// switch, same male-voice selection, spoken as 'report' kind so an
-// event never talks over a 東部軍管区情報 broadcast. Throttled harder
+// switch, same male-voice selection, spoken at event priority —
+// ahead of plain reports, behind alerts and broadcasts, and never
+// over a 東部軍管区情報 broadcast. Throttled harder
 // than reports: events are rarer, but several batteries can open fire
 // in the same minute, so identical calls are not repeated and events
 // never chain back to back.
@@ -1547,7 +1566,7 @@ function speakEvent(text){
   if(now-TTS._lastEventAt<5000) return;
   if(TTS._lastEventKey===text&&now-(TTS._lastEventKeyAt||0)<45000) return;
   TTS._lastEventKey=text; TTS._lastEventKeyAt=now; TTS._lastEventAt=now;
-  speakJa(text,'report');
+  speakJa(text,'event');
 }
 // ---- Alert speech: issuing 警戒警報 / 空襲警報 is also read aloud, in
 // the announcement form 「千葉地区、千葉地区、空襲警報発令。」 — the
