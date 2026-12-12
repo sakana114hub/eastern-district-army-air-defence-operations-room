@@ -30,7 +30,7 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),16px)}a{color:var(--acce
 #scaleWrap{position:relative;overflow:hidden;width:100%}
 #scaleInner{width:1520px;margin:0 auto;transform-origin:0 0}
 /* 3-column shell: tabs left/right, board in the centre (never restacks) */
-.shell{width:1520px;margin:0 auto;padding:12px;display:grid;grid-template-columns:354px minmax(0,1fr) 362px;gap:14px;align-items:start;perspective:1600px;perspective-origin:50% 18%}
+.shell{width:1520px;margin:0 auto;padding:30px 12px 12px;display:grid;grid-template-columns:358px minmax(0,1fr) 358px;gap:14px;align-items:start;perspective:1600px;perspective-origin:50% 18%}
 .side{background:var(--panel);border:1px solid var(--line)}
 .tabbar{display:flex;border-bottom:1px solid var(--line)}
 .tabbtn{flex:1;background:#171914;border:0;border-right:1px solid var(--line);color:var(--dim);padding:11px 4px;font-size:13px;letter-spacing:.08em}
@@ -137,21 +137,25 @@ details.below{width:1520px;margin:0 auto 18px;padding:0 12px}details.below summa
 select{background:var(--panel2);color:var(--ink);border:1px solid var(--line2);min-height:40px;padding:6px}
 
 /* ===== 3D operations room ===== */
-/* Both information boards get the SAME treatment, mirrored: each side has
-   its own perspective context with the same distance (1500px) and the same
-   origin height (40%), the same tilt angle (11deg), its hinge on the edge
-   facing the centre map, and the same allowance for the 3D magnification
-   of its free edge. Before, the left board shared the shell's perspective
-   (1600px, origin 50% 18%) while the right board had its own (1500px,
-   origin 0 40%), so the two boards rendered at visibly different angles;
-   in the shared context the centre stage's planes could also cut across
-   a board. In their own flattened contexts each board is a single layer —
-   nothing can slide over it — and the left and right tilts match. */
+/* Both information boards get the SAME treatment, mirrored — and this
+   time the geometry depends only on the board itself. Each board
+   carries its own perspective() in its transform, with the vanishing
+   point on its hinge edge (the edge facing the centre map) at the
+   board's own vertical centre, the same distance (1500px) and the same
+   tilt (11deg) on both sides, in equal 358px columns, with the same
+   width and the same 12px allowance on the free edge. Before, each
+   column supplied the perspective with its origin at 40% of the
+   COLUMN's height — but the right column grows far taller than the
+   left (its unit list runs long), so its vanishing point sat far below
+   its board: the right board leaned visibly harder than the left, and
+   its top free corner was magnified up behind the sticky difficulty
+   bar, clipping the board's header. A board-local perspective cannot
+   drift with column height, so the two tilts now match exactly, and
+   the shell's extra top padding leaves room for the magnified top
+   corner, keeping the top of each board clear of the bar above it. */
 .side{transform-style:flat}
-aside.side:first-of-type{perspective:1500px;perspective-origin:100% 40%}
-aside.side:last-of-type{perspective:1500px;perspective-origin:0 40%}
-aside.side:first-of-type .infopanel{transform:rotateY(11deg);transform-origin:100% 50%}
-aside.side:last-of-type .infopanel{transform:rotateY(-11deg);transform-origin:0 50%;width:calc(100% - 12px)}
+aside.side:first-of-type .infopanel{transform:perspective(1500px) rotateY(11deg);transform-origin:100% 50%;width:calc(100% - 12px);margin-left:12px}
+aside.side:last-of-type .infopanel{transform:perspective(1500px) rotateY(-11deg);transform-origin:0 50%;width:calc(100% - 12px)}
 .ceilingbeam{height:14px;margin:0 -20px;background:linear-gradient(180deg,#3d3a2c,#24231c);border-bottom:2px solid #0e0f0c;box-shadow:0 8px 14px rgba(0,0,0,.45)}
 .floorwrap{margin-top:16px;margin-bottom:128px;perspective:900px;perspective-origin:50% 0}
 .floorsection{background:linear-gradient(180deg,#2b2419,#1d1912);border:1px solid #55452c;padding:10px;box-shadow:0 18px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,230,160,.12)}
@@ -171,11 +175,8 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
    gentler tilt, and the Otsu board itself is a touch narrower, so even
    its magnified lower edge stays inside the centre column and clear of
    everything on the right. The canvas scales with the board, so the
-   tracks and labels stay legible. The left board gets the same 12px
-   magnification allowance the right board already had, so both boards
-   sit fully inside their columns at the same angle. ===== */
+   tracks and labels stay legible. ===== */
 @media (min-width:821px){
-  aside.side:first-of-type .infopanel{width:calc(100% - 12px);margin-left:12px}
   .floorwrap{perspective:1900px;margin-bottom:96px}
   .ko-plane{transform:rotateX(11deg)}
   .otsu-plane{transform:rotateX(15deg);width:92%;margin-left:auto;margin-right:auto}
