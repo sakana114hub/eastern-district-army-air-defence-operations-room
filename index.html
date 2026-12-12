@@ -456,7 +456,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
     <section class="tabpage active" id="l-ops">
       <h2>作戦命令</h2>
       <div class="brief" id="briefText">敵大型機が接近中。監視艇・電探・監視哨の報告は<strong>情報標示盤</strong>・<strong>甲情報盤</strong>・<strong>乙情報盤</strong>に上がり、進路は<strong>情報地図盤</strong>で読む。<strong>警報・迎撃・高射・放送</strong>を指揮せよ。<div class="sig">―― 東部軍管区司令部</div></div>
-      <p class="note">遊び方：①右「部隊」で発進 → ②情報地図盤をクリックし迎撃点（指示すると部隊カードと地図盤に「指示済」表示が残る） → ③高度を合わせる → ④「警報」「放送」の時機を決める。時間進行（×1＝実時間／×24／×48／×72／×96）は上部バーでプレイ中もいつでも切り替えられる。</p>
+      <p class="note">遊び方：①右「部隊」で発進 → ②情報地図盤をクリックし迎撃点（指示すると部隊カードと地図盤に「指示済」表示が残る） → ③高度を合わせる → ④「警報」「放送」の時機を決める。時間進行（×1＝実時間／×24／×48／×72／×96）は上部バーでプレイ中もいつでも切り替えられる。作戦は投弾が終わってもすぐには終わらない ― 全編隊が帰投して盤外へ去るまで続く。帰投中と思われた編隊が、途中で進路を変えて別の都市へ残りの爆弾を落とすこともある。監視哨の帰投追跡報告を最後まで見落とすな。</p>
     </section>
     <section class="tabpage" id="l-alert">
       <h2>警報発令 ― 地区別</h2>
@@ -644,9 +644,15 @@ function relevantDistricts(city){
   if(out.indexOf('kanto')<0) out.push('kanto');
   return out;
 }
+function secondPending(e){ return !!(e&&e.secondStrike&&!e.secondStrike.done); }
+function activeTargetId(e){
+  if(secondPending(e)) return e.secondStrike.target;
+  if(e.bombed||e.retreating) return null;
+  return e.target;
+}
 function districtThreat(dist){
   if(!G) return false;
-  return G.enemies.some(function(e){ if(e.bombed||e.retreating) return false; var c=cityById(e.target); if(!c) return false; if(dist==='kanto') return true; return relevantDistricts(c).indexOf(dist)>=0; });
+  return G.enemies.some(function(e){ var tid=activeTargetId(e); if(!tid) return false; var c=cityById(tid); if(!c) return false; if(dist==='kanto') return true; return relevantDistricts(c).indexOf(dist)>=0; });
 }
 var SCENARIOS=[
  {name:'第一想定 ― 昼間・晴天', timeLabel:'昭和20年3月　午前10時', startMin:10*60, dark:false,
@@ -1339,7 +1345,7 @@ function issueAlarm(dist, level){
       log(dname+'に <b>空襲警報</b> 発令。サイレンが「ウー」と二巡鳴り響く。住民避難開始。','warn');
       // earliest estimated arrival among formations bound for this area
       var etaMin=1e9;
-      G.enemies.forEach(function(e){ if(e.bombed||e.retreating||!e.detected) return; var c=cityById(e.target); if(c&&(dist==='kanto'||relevantDistricts(c).indexOf(dist)>=0)){ var eta=distTo(e.x,e.y,c.x,c.y)/e.speed; if(eta<etaMin) etaMin=eta; } });
+      G.enemies.forEach(function(e){ var tid=activeTargetId(e); if(!tid||!e.detected) return; var c=cityById(tid); if(c&&(dist==='kanto'||relevantDistricts(c).indexOf(dist)>=0)){ var eta=distTo(e.x,e.y,c.x,c.y)/e.speed; if(eta<etaMin) etaMin=eta; } });
       if(etaMin>45) log(dname+' ― 最も近い敵編隊の到達まで推定 約'+Math.round(etaMin)+'分。避難は進むが、投弾まで警報を続ければその分だけ工場が止まり、<b>生産停滞として最終評価で減点</b>される。','warn');
     }
   }
@@ -1461,7 +1467,7 @@ function renderIntel(){
   if(!G||seen.length===0){ box.innerHTML='<p class="note">探知した敵編隊なし。報告を待て。</p>'; return; }
   var sel=seen.filter(function(e){return e.id===G.selectedEnemy})[0];
   if(sel){
-    var tgt=cityById(sel.target), it=sel.intel;
+    var tgt=cityById(activeTargetId(sel)||sel.target), it=sel.intel;
     var eta=Math.round(distTo(sel.x,sel.y,tgt.x,tgt.y)/sel.speed);
     var cnt = it.countLo!=null? it.countLo+'〜'+it.countHi+'機' : '不明（警戒線通過のみ探知）';
     var alt;
@@ -1478,10 +1484,10 @@ function renderIntel(){
       '電探・乙の高度：'+raltTxt+' ― 迎撃高度は推定高度の誤差範囲（±）を見て決めよ（甲は高度を測れない）<br>'+
       '目標到達まで 約'+eta+'分（報告が増えるほど位置精度は上がる。航跡は地平面の乙情報盤で確認）<br>'+
       '情報源：'+srcList(it)+' ／ 最終報告：'+it.lastSrc+'（'+Math.max(0,G.t-it.lastT)+'分前）／ 位置精度：'+conf+'<br>'+
-      '状態：'+(sel.bombed?'投弾完了':sel.retreating?'退却中':'接近中')+' ／ 被害を受けた機数 '+sel.losses+'機</p></div>';
+      '状態：'+(secondPending(sel)?'投弾完了 ― 帰投中と思われたが再接近中（爆弾倉は空ではない模様）':sel.bombed?'投弾完了':sel.retreating?'退却中':'接近中')+' ／ 被害を受けた機数 '+sel.losses+'機</p></div>';
   } else box.innerHTML='<p class="note">編隊をクリック。</p>';
   seen.forEach(function(e){
-    if(e.bombed&&e.retreating) return;
+    if(e.bombed&&e.retreating&&!secondPending(e)) return;
     var d=document.createElement('button'); d.className='btn small'; d.style.margin='0 6px 6px 0';
     d.textContent=e.label+(e.intel.countLo!=null?'（'+e.intel.countLo+'〜'+e.intel.countHi+'機）':'（機数不明）');
     d.onclick=function(){ G.selectedEnemy=e.id; renderIntel(); };
@@ -1531,7 +1537,7 @@ function bearingText(vx,vy){ return compass8(vx,vy)+'（方位 '+bearingDeg(vx,v
 function boardInfoFor(rep,e){
   var it=e.intel, tgt=cityById(e.target);
   var cnt= it.countLo!=null? it.countLo+'〜'+it.countHi+'機' : '不明';
-  var dir= e.retreating? bearingText(e.vx,e.vy)+'へ帰投中' : bearingText(e.vx,e.vy)+'へ進行';
+  var dir= secondPending(e)? bearingText(e.vx,e.vy)+'へ再接近中（帰投せず）' : e.retreating? bearingText(e.vx,e.vy)+'へ帰投中' : bearingText(e.vx,e.vy)+'へ進行';
   if(rep.type==='boat'){
     var bt=BOATS.filter(function(b){return b.id===rep.boatId})[0];
     return {key:bt? bt.name : rep.name, foe:'敵（推定）', size: e.small? '小型らしい':'大型らしい', place:(bt? bt.name+'付近' : '沖合'), alt:'不明', count:cnt, dir:dir, time:fmtClock()};
@@ -1567,7 +1573,7 @@ function latestEnemy(){
   if(!G) return null;
   var sel=G.enemies.filter(function(e){return e.id===G.selectedEnemy&&e.detected})[0];
   if(sel) return sel;
-  var seen=G.enemies.filter(function(e){return e.detected&&!e.bombed});
+  var seen=G.enemies.filter(function(e){return e.detected&&(!e.bombed||secondPending(e))});
   return seen.length? seen[seen.length-1] : null;
 }
 function renderRoom(){
@@ -1585,7 +1591,7 @@ function renderRoom(){
   var e=latestEnemy();
   if(e){
     var it=e.intel, tgt=cityById(e.target);
-    $('dispBody').innerHTML='機種 '+(e.small?'小型機':'大型機（B-29）')+'　／　機数 '+(it.countLo!=null? it.countLo+'〜'+it.countHi+'機':'不明')+'　／　高度 '+(it.alt!=null? fmtAltErr(it.alt,it.altErr)+'（'+(it.altSrc||'概測')+'）':'不明（乙の報告待ち／甲は測定不能）')+'<br>進行方向 '+(e.retreating? bearingText(e.vx,e.vy)+'へ帰投中' : bearingText(e.vx,e.vy)+'へ進行')+'　／　情報源 '+it.lastSrc+'　／　時刻 '+fmtClock();
+    $('dispBody').innerHTML='機種 '+(e.small?'小型機':'大型機（B-29）')+'　／　機数 '+(it.countLo!=null? it.countLo+'〜'+it.countHi+'機':'不明')+'　／　高度 '+(it.alt!=null? fmtAltErr(it.alt,it.altErr)+'（'+(it.altSrc||'概測')+'）':'不明（乙の報告待ち／甲は測定不能）')+'<br>進行方向 '+(secondPending(e)? bearingText(e.vx,e.vy)+'へ再接近中（帰投せず）' : e.retreating? bearingText(e.vx,e.vy)+'へ帰投中' : bearingText(e.vx,e.vy)+'へ進行')+'　／　情報源 '+it.lastSrc+'　／　時刻 '+fmtClock();
     var dx=e.x-RADARS[0].x, dy=e.y-RADARS[0].y, brg=Math.round((Math.atan2(dx,-dy)*180/Math.PI+360)%360);
     $('dialBearing').textContent=brg+'度';
     $('dialGain').textContent=it.countHi!=null? Math.min(100,Math.round(it.countHi*2.4))+'%' : '――';
@@ -2059,7 +2065,7 @@ function applyReport(rep){
   // After bombing, only observation-post reports are still taken: the inland
   // posts follow the withdrawing formation on its way home. Boats, the Ko
   // fence and the radars do not report a formation that has already bombed.
-  if(e.bombed && rep.type!=='post') return;
+  if(e.bombed && rep.type!=='post' && !secondPending(e)) return;
   var sc=G.scen, it=e.intel, tgt=cityById(e.target), first=!e.detected;
   e.detected=true; it.lastT=G.t;
   if(!G.selectedEnemy) G.selectedEnemy=e.id;
@@ -2136,7 +2142,7 @@ function applyReport(rep){
     it.src.post=true; it.lastSrc=rep.name;
     G.lampLit[rep.name]=G.t+9; sndLamp();
     setIntelErr(e,12);
-    log('<span class="src-tag">監視哨</span>'+rep.name+' 直通電話：'+(e.small?'敵小型機':'敵大型機（B-29）')+' '+it.countLo+'〜'+it.countHi+'機を目視確認。高度 '+fmtAltErr(it.alt,it.altErr)+' と目測。'+(e.retreating?'投弾を終えた編隊が内陸を回り込んで帰投中 ― その動きを追跡中。':(e.loiter&&e.loiter.active?'千葉沖で旋回を続けている模様 ― 方位が定まらず、進路は読めない。':'進路は正確に追跡中。')),'good');
+    log('<span class="src-tag">監視哨</span>'+rep.name+' 直通電話：'+(e.small?'敵小型機':'敵大型機（B-29）')+' '+it.countLo+'〜'+it.countHi+'機を目視確認。高度 '+fmtAltErr(it.alt,it.altErr)+' と目測。'+(secondPending(e)?'投弾を終えた編隊が進路を変え、再び接近中 ― 爆弾倉は空ではない模様。その動きを追跡中。':(e.retreating?'投弾を終えた編隊が内陸を回り込んで帰投中 ― その動きを追跡中。':(e.loiter&&e.loiter.active?'千葉沖で旋回を続けている模様 ― 方位が定まらず、進路は読めない。':'進路は正確に追跡中。'))),'good');
     }
   }
   // information board: write this report into the source's own cell (six fields, unknown stays unknown)
@@ -2159,7 +2165,7 @@ function checkSensors(e){
   // A formation that has bombed and is withdrawing is followed by the
   // observation posts ONLY (section 4) — that is what the inland posts are
   // for. Boats, the Ko fence and the radars stay silent for it.
-  var returning=(e.bombed||e.retreating);
+  var returning=(e.bombed||e.retreating) && !secondPending(e);
   if(!returning){
   var rDead=radarOutageActive(sc); // bad-weather radar blackout (manual toggle): sections 2–3 stay silent
   // 1) picket boats — earliest, one report per boat per formation
@@ -2310,7 +2316,7 @@ function tick(){
       reportCount:null, reportAlt:null,
       small:!!w.small, returnInland:!!w.returnInland, returnWps:null, gone:false,
       alt: w.small? Math.min(sc.enemyAlt,3000) : sc.enemyAlt, errX:Math.cos(ang)*(w.small?115:95), errY:Math.sin(ang)*(w.small?115:95),
-      bombed:false, retreating:false, losses:0, detected:false, engagedMin:0,
+      bombed:false, retreating:false, losses:0, detected:false, engagedMin:0, engagedMin2:0, secondStrike:null,
       intel:{err:(w.small?115:95), countLo:null, countHi:null, alt:null, altErr:null, altSrc:'', radarAlt:null, radarAltErr:null, radarAltBad:false, postAlt:null, postAltErr:null, src:{}, lastSrc:'', lastT:-99},
       boatRep:{}, koRep:false, lastRadar:-99, lastPost:-99, track:[], lastTrack:-99 };
     G.enemies.push(e);
@@ -2321,6 +2327,26 @@ function tick(){
   G.enemies.forEach(function(e){
     if(e.retreating){
       if(e.gone) return;
+      // Surprise second drop on the way home: a formation that looks like
+      // it is withdrawing may still be carrying bombs. While a second
+      // strike is pending it does NOT leave — it turns for its second
+      // target, and the posts / radar follow it in again. Only when that
+      // drop is done (or was never planned) does it truly head home.
+      if(secondPending(e)){
+        var st2=cityById(e.secondStrike.target);
+        var sd=distTo(e.x,e.y,st2.x,st2.y);
+        if(sd<16){ resolveSecondBombing(e); return; }
+        if(!e.secondStrike.warned && sd<115){
+          e.secondStrike.warned=true;
+          log('<span class="src-tag">監視哨</span>'+nearestPostName(e.x,e.y)+' 直通電話：<b>帰投中と思われた '+e.label+' が進路を変え、'+st2.name+'方面へ向かう ― 爆弾倉はまだ空ではない模様。</b>警報・高射の備えを怠るな。','warn');
+          sndPhone();
+        }
+        var sl=Math.sqrt((st2.x-e.x)*(st2.x-e.x)+(st2.y-e.y)*(st2.y-e.y))||1, ss=e.speed*1.1;
+        e.vx=(st2.x-e.x)/sl*ss; e.vy=(st2.y-e.y)/sl*ss;
+        e.x+=e.vx*1.6; e.y+=e.vy*1.6;
+        if(e.x<-70||e.x>960||e.y<-70||e.y>980){ e.gone=true; e.secondStrike.done=true; }
+        return;
+      }
       // Withdrawal routing: an inland swing (returnWps) is flown leg by leg —
       // across the inland posts — before the formation leaves the board;
       // otherwise it simply flies straight out on its bombing heading.
@@ -2332,7 +2358,10 @@ function tick(){
         }
       }
       e.x+=e.vx*1.6; e.y+=e.vy*1.6;
-      if(e.x<-70||e.x>960||e.y<-70||e.y>980) e.gone=true;
+      if(e.x<-70||e.x>960||e.y<-70||e.y>980){
+        e.gone=true;
+        log(e.label+' ― 盤外へ去り、帰投を確認。これ以上の報告は入らない。');
+      }
       return;
     }
     // holding pattern (Chiba-offshore orbit): once the formation reaches
@@ -2373,7 +2402,7 @@ function tick(){
   // Otsu track lamps are plotted every 5 minutes (was 3): at 3 the lamps ran
   // together into a solid smear on the long southern approach; at 5 the route
   // — and a holding formation's circle off Chiba — stays readable lamp by lamp.
-  G.enemies.forEach(function(e){ if(e.detected&&e.intel.src.radar&&!e.bombed&&G.t-(e.lastTrack||-99)>=5){ pushTrack(e); } });
+  G.enemies.forEach(function(e){ if(e.detected&&e.intel.src.radar&&(!e.bombed||secondPending(e))&&G.t-(e.lastTrack||-99)>=5){ pushTrack(e); } });
   // broadcast manuscript arrives by runner after ~2 minutes
   if(G.manuscript&&!G.manuscript.ready&&G.t>=G.manuscript.readyAt){
     G.manuscript.ready=true; sndPhone();
@@ -2431,7 +2460,11 @@ function tick(){
     if(f.fuel<=22&&f.status!=='帰投中'){ f.status='帰投中'; f.ix=null; log(f.name+' 燃料残少（帰還予備のみ）― 自動帰還する。着陸後は補給・整備に約16分を要す。','warn'); renderFighters(); return; }
     // combat: near an enemy, altitude close
     G.enemies.forEach(function(e){
-      if(e.bombed||e.retreating||!e.detected) return;
+      // A formation still carrying a second load (secondPending) is a live
+      // target again even though it has already bombed once; a formation
+      // that is simply going home is not engaged.
+      if(!e.detected||e.gone) return;
+      if(e.bombed&&!secondPending(e)) return;
       var ed=distTo(f.x,f.y,e.x,e.y);
       if(ed<34){
         var altDiff=Math.abs(f.alt-e.alt);
@@ -2443,10 +2476,10 @@ function tick(){
         if(sc.dark&&f.id==='f3') p*=1.5; // night fighter bonus at night
         if(Math.random()<p){
           var shot=Math.min(e.count, 1+Math.floor(Math.random()*3));
-          e.count-=shot; e.losses+=shot; f.kills+=shot; G.kills+=shot; e.engagedMin++;
+          e.count-=shot; e.losses+=shot; f.kills+=shot; G.kills+=shot; if(secondPending(e)) e.engagedMin2++; else e.engagedMin++;
           log(f.name+' 会敵 ― 敵機 '+shot+'機を撃墜・撃破（編隊残 '+e.count+'機）','good');
         } else if(Math.random()<0.35){
-          e.engagedMin++;
+          if(secondPending(e)) e.engagedMin2++; else e.engagedMin++;
           if(Math.random()<0.4) log(f.name+' 敵編隊と交戦中 ― 投弾を妨害。');
         }
       }
@@ -2469,7 +2502,7 @@ function tick(){
   // circle burns bright with muzzle flashes (see renderAA / drawMap).
   var aaChanged=false;
   G.aa.forEach(function(a){
-    var firing=G.enemies.some(function(e){ return !e.gone&&!e.bombed&&distTo(e.x,e.y,a.x,a.y)<a.range; });
+    var firing=G.enemies.some(function(e){ return !e.gone&&(!e.bombed||secondPending(e))&&distTo(e.x,e.y,a.x,a.y)<a.range; });
     if(firing&&!a.firing) log(a.name+'（'+a.place+'）射撃開始 ― 圏内の敵編隊に弾幕射撃。','warn');
     if(firing!==!!a.firing) aaChanged=true;
     a.firing=firing;
@@ -2478,18 +2511,22 @@ function tick(){
   droneUpdate(); // the bombers' low drone over Tokyo, while they are overhead
   updateHUD(); drawMap();
   // end condition
-  // The operation ends once every formation has bombed AND withdrawn off
-  // the board (inland withdrawals are worth watching on the posts); the
-  // queueDone fallback below still closes a game whose stragglers linger.
-  var allDone = G.spawnQueue.length>0 && G.enemies.length>=G.spawnQueue.length && G.enemies.every(function(e){return e.bombed&&e.gone;});
-  var queueDone = G.t> (G.spawnQueue.length? G.spawnQueue[G.spawnQueue.length-1].at+90 : 60);
-  if((allDone&&G.t>20)|| (queueDone&&G.enemies.every(function(e){return e.bombed||e.retreating}))){
+  // The operation does NOT end when the bombs fall. It ends only once
+  // every formation has bombed — including any surprise second drop on
+  // the way home — AND has actually withdrawn off the board (gone), so
+  // the room watches the whole withdrawal on the posts. The queueDone
+  // fallback is only a long-stop for stragglers that somehow never leave:
+  // it cannot close the game while a formation is still on the board
+  // within a normal withdrawal time.
+  var allDone = G.spawnQueue.length>0 && G.enemies.length>=G.spawnQueue.length && G.enemies.every(function(e){return e.bombed&&e.gone&&!secondPending(e);});
+  var queueDone = G.t> (G.spawnQueue.length? G.spawnQueue[G.spawnQueue.length-1].at+240 : 240);
+  if((allDone&&G.t>20)|| (queueDone&&G.enemies.every(function(e){return e.bombed&&!secondPending(e);}))) {
     if(G.enemies.length>0) finishGame();
   }
   renderRoom();
   if(G.t%5===0){ renderIntel(); renderBroadcast(); }
 }
-function nearestEnemy(x,y){ var best=null,bd=1e9; G.enemies.forEach(function(e){ if(e.bombed||e.retreating||!e.detected) return; var d=distTo(x,y,e.x,e.y); if(d<bd){bd=d;best=e;} }); return best; }
+function nearestEnemy(x,y){ var best=null,bd=1e9; G.enemies.forEach(function(e){ if(!e.detected||e.gone) return; if(e.bombed&&!secondPending(e)) return; var d=distTo(x,y,e.x,e.y); if(d<bd){bd=d;best=e;} }); return best; }
 function nearestPostName(x,y){
   var best=null,bd=1e9;
   POSTS.forEach(function(p){ var pp=(p.name==='八丈島監視哨')? proj(139.82,33.10) : [p.x,p.y]; var d=distTo(x,y,pp[0],pp[1]); if(d<bd){bd=d;best=p.name;} });
@@ -2561,6 +2598,25 @@ function resolveBombing(e){
   // and only then turns south for the open sea. Others fly straight out.
   if(e.small) e.returnWps=[[560,300],[760,330],[940,345]];
   else if(e.returnInland) e.returnWps=[[238,211],[188,242],[164,318],[178,432],[285,905]];
+  // --- Surprise second drop on the way home ---
+  // Occasionally the formation is NOT empty after its first drop: it turns
+  // off its withdrawal route and bombs a second, nearby city on the way
+  // out ("帰還するのかと思ったら、ついでに投弾"). Decided here, at the
+  // first drop, but NOT announced — the room only learns of it when the
+  // posts watch it change course (see the retreating-movement code and
+  // the post reports). The second target is a different city within reach
+  // of the bombing point; a formation shot down to a handful of aircraft
+  // no longer has the strength for it.
+  e.engagedMin2=0;
+  if(e.count>=5 && Math.random()<(e.small?0.22:0.38)){
+    var cands=CITIES.filter(function(c){ if(c.id===tgt.id) return false; var d=distTo(e.x,e.y,c.x,c.y); return d>=55&&d<=380; });
+    if(cands.length){
+      cands.sort(function(a2,b2){ return distTo(e.x,e.y,a2.x,a2.y)-distTo(e.x,e.y,b2.x,b2.y); });
+      var pool=cands.slice(0,4);
+      var pick=pool[Math.floor(Math.random()*pool.length)];
+      e.secondStrike={target:pick.id, done:false, warned:false};
+    }
+  }
   // --- Alert lead time ---
   // Any relevant area counts: the target's own prefecture, 関東地区 (broad),
   // and 神奈川県 for a 横須賀 target. The earliest level-2 alert wins.
@@ -2619,10 +2675,76 @@ function resolveBombing(e){
   renderAlerts(); updateHUD();
 }
 
+// ============ Second drop on the way home (帰投中の再投弾) ============
+// The formation that seemed to be withdrawing turns and bombs a second
+// city with what is left in its bays (a partial load — about 45% of a
+// full strike). Alert / broadcast / AA / fighter factors are judged
+// against the SECOND target exactly as for a first drop, so a district
+// that kept its alert up, or raises one when the posts report the turn,
+// is rewarded the same way. After this drop the formation really does
+// go home: south to the open sea (light aircraft east), and the game
+// only ends once it has left the board like every other formation.
+function resolveSecondBombing(e){
+  var tgt=cityById(e.secondStrike.target); var sc=G.scen;
+  e.secondStrike.done=true;
+  // Final exit route from here: straight south off the board (light
+  // aircraft head back east), flown by the retreating-movement code.
+  if(e.small) e.returnWps=[[940,Math.round(e.y)]];
+  else e.returnWps=[[Math.round(e.x),940]];
+  // --- Alert lead time for the second target ---
+  var rel=relevantDistricts(tgt), a=null, lead=-999;
+  rel.forEach(function(did){ var al=G.alerts[did]; if(al&&al.level2At!=null){ var ld=G.t-al.level2At; if(lead===-999||ld>lead){ lead=ld; a=al; } } });
+  if(!a){ for(var ri=0;ri<rel.length;ri++){ if(G.alerts[rel[ri]]){ a=G.alerts[rel[ri]]; break; } } }
+  var alertFactor, alertNote;
+  if(lead===-999){ alertFactor=1.0; alertNote='空襲警報 未発令 ― 帰投中の再投弾に避難行われず'; }
+  else if(lead<5){ alertFactor=0.92; alertNote='空襲警報 発令後わずか'+lead+'分 ― 再投弾に避難間に合わず'; }
+  else if(lead<15){ alertFactor=0.62; alertNote='警報 '+lead+'分前 ― 避難概ね実施'; }
+  else if(lead<=40){ alertFactor=0.38; alertNote='警報 '+lead+'分前 ― 避難完了、被害大幅に軽減'; }
+  else { alertFactor=0.42; alertNote='警報 '+lead+'分前 ― 警報が続いていたため避難は完了していた（その分、生産停滞は積み上がっている）'; }
+  if(a&&a.level===1&&a.level2At==null){ alertFactor=Math.min(alertFactor,0.8); alertNote+='（警戒警報のみで一部軽減）'; }
+  // --- Radio broadcast covering the second target's districts ---
+  var bcFactor=1, bcNote='管区情報 放送なし ― 再投弾の進路はラジオでは伝わらなかった';
+  var bcs=G.broadcasts.filter(function(b){ return relevantDistricts(tgt).indexOf(b.district)>=0&&b.t<=G.t; });
+  if(bcs.length){
+    var bc=bcs[bcs.length-1], blead=G.t-bc.t;
+    if(blead<5){ bcFactor=0.97; bcNote='管区情報 再投弾のわずか'+blead+'分前に放送 ― 聞いて避難する余裕なし'; }
+    else if(blead<15){ bcFactor=0.90; bcNote='管区情報 '+blead+'分前に放送 ― 一部の住民に届いた'; }
+    else if(blead<=40){ bcFactor=0.82; bcNote='管区情報 '+blead+'分前に放送 ― 避難の徹底に寄与'; }
+    else if(blead<=55){ bcFactor=0.89; bcNote='管区情報 '+blead+'分前に放送 ― 効果はあったが早く、疲労と生産停滞を招いた'; }
+    else { bcFactor=0.96; bcNote='管区情報 '+blead+'分前に放送 ― 早すぎて効果は薄れていた'; }
+    if(a&&a.level2At!=null) bcFactor*=0.97;
+    bcFactor=Math.max(0.72,Math.min(1.05,bcFactor));
+  }
+  // --- AA around the second target ---
+  var aaFactor=1, aaReady=0, aaNear=0;
+  G.aa.forEach(function(u){
+    if(distTo(u.x,u.y,tgt.x,tgt.y)<u.range+30){ aaNear++; if(u.status==='射撃準備完了') aaReady++; }
+  });
+  if(aaNear>0){ aaFactor = 1 - (aaReady/aaNear)*0.34*sc.aaEff - ((aaNear-aaReady)/aaNear)*0.05; }
+  var aaNote = aaNear===0? '目標周辺に高射砲隊なし' : '高射砲 '+aaNear+'個中隊圏内、射撃準備完了 '+aaReady+'個 ― 弾幕により投弾精度低下';
+  // --- Fighter disruption during the second approach ---
+  var em2=e.engagedMin2||0;
+  var disr = Math.min(0.45, em2*0.06*sc.fighterEff);
+  var fightNote = em2>0? '帰投中に再接近した編隊へ戦闘機隊が交戦し、投弾精度が低下（交戦 '+em2+'分）':'帰投中の再投弾への迎撃なし ― 敵は安定した進路で投弾';
+  if(e.losses>0) fightNote+='／ 来襲からここまでに '+e.losses+'機を喪失';
+  // --- Base damage: only the bombs left after the first drop ---
+  var base = e.count * (tgt.pop/22) * sc.bomberAcc * 0.45;
+  var dmg = base * alertFactor * aaFactor * (1-disr) * bcFactor;
+  if(e.small) dmg=dmg*0.22;
+  dmg=Math.round(dmg*10)/10;
+  G.damage+=dmg; G.cityDmg=G.cityDmg||{}; G.cityDmg[tgt.id]=(G.cityDmg[tgt.id]||0)+dmg;
+  G.results.push({city:tgt.name+'（帰投中の再投弾）', district:tgt.district, count:e.count, dmg:dmg, alertNote:alertNote, aaNote:aaNote, fightNote:fightNote, bcNote:bcNote, losses:e.losses, lead:lead});
+  scheduleFireReports(e,tgt,dmg);
+  var nearPost=nearestPostName(tgt.x,tgt.y);
+  if(e.small){ log('<span class="src-tag">被害発生</span><b>【被害】帰投中と思われた小型機が '+tgt.name+' にも銃爆撃 ― 被害発生</b> ― '+(nearPost||'地区本部')+' より：'+e.label+' 残存'+e.count+'機が進路を変えて目標上で銃爆撃を行い、帰投を再開。被害指数 '+dmg+'。'+alertNote+'。着弾・火災の続報は現地報告を待て。','dmg'); showDamageNotice(tgt.name+' にも銃爆撃 ― 帰投中の再投弾', '帰投中と思われた小型機 '+e.count+'機が進路を変えて銃爆撃。被害指数 '+dmg+'。火災の有無は現地報告を待て。'); if(SND.ctx) sndBuzzer(1.2); }
+  else { log('<span class="src-tag">被害発生</span><b>【被害】帰投中と思われた '+e.label+' が '+tgt.name+' にも投弾 ― 被害発生</b> ― '+(nearPost||'地区本部')+' より：残存'+e.count+'機が帰投の途上で進路を変え、残りの爆弾を投下、爆発音多数を確認。被害指数 '+dmg+'。'+alertNote+'。'+bcNote+'。火の手の有無は数分後に現地報告が入る。','dmg'); showDamageNotice(tgt.name+' にも投弾 ― 帰投中の再投弾', '帰投中と思われた編隊が残りの爆弾を投下。被害指数 '+dmg+'。'+alertNote+'。火の手の有無は数分後に現地報告が入る。'); if(SND.ctx) sndBuzzer(1.2); }
+  renderAlerts(); updateHUD();
+}
+
 function updateHUD(){
   $('clock').textContent=fmtClock();
   $('kvTime').textContent=G?G.t+'分':'0分';
-  var alive=0; if(G) G.enemies.forEach(function(e){ if(!e.bombed&&e.detected) alive+=e.count; });
+  var alive=0; if(G) G.enemies.forEach(function(e){ if(e.detected&&(!e.bombed||secondPending(e))) alive+=e.count; });
   $('kvEnemy').textContent=alive+'機';
   $('kvKill').textContent=(G?G.kills:0)+'機';
   $('kvDmg').textContent=G?Math.round(G.damage):0;
@@ -2775,7 +2897,7 @@ function buildNewspaper(total, score, prodTotal, grade){
 function finishGame(){
   G.over=true; G.running=false; clearInterval(timer); timer=null; droneStop();
   $('pauseBtn').disabled=true;
-  log('全梯団の来襲終了。各地区の被害報告を取りまとめよ。','warn');
+  log('全梯団の投弾が終わり、盤外への帰投を確認した。各地区の被害報告を取りまとめよ。','warn');
   var total=Math.round(G.damage);
   // Production loss: minutes spent under an alert — factories stopped or slowed — plus
   // fatigue from over-early broadcasts. The grade is judged on damage PLUS
