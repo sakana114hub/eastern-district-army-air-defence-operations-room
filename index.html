@@ -137,16 +137,20 @@ details.below{width:1520px;margin:0 auto 18px;padding:0 12px}details.below summa
 select{background:var(--panel2);color:var(--ink);border:1px solid var(--line2);min-height:40px;padding:6px}
 
 /* ===== 3D operations room ===== */
-.side{transform-style:preserve-3d}
+/* Both information boards get the SAME treatment, mirrored: each side has
+   its own perspective context with the same distance (1500px) and the same
+   origin height (40%), the same tilt angle (11deg), its hinge on the edge
+   facing the centre map, and the same allowance for the 3D magnification
+   of its free edge. Before, the left board shared the shell's perspective
+   (1600px, origin 50% 18%) while the right board had its own (1500px,
+   origin 0 40%), so the two boards rendered at visibly different angles;
+   in the shared context the centre stage's planes could also cut across
+   a board. In their own flattened contexts each board is a single layer —
+   nothing can slide over it — and the left and right tilts match. */
+.side{transform-style:flat}
+aside.side:first-of-type{perspective:1500px;perspective-origin:100% 40%}
+aside.side:last-of-type{perspective:1500px;perspective-origin:0 40%}
 aside.side:first-of-type .infopanel{transform:rotateY(11deg);transform-origin:100% 50%}
-/* The right board gets its OWN perspective context instead of sharing the
-   shell's 3D rendering context: in the shared context the centre stage's
-   planes cut across the board's left edge and hid its first column behind
-   the side panel's background. Rendered in its own context the board is one
-   flattened layer — nothing can slide over it. It is also made a touch
-   narrower so the 3D magnification of its far (right) edge still lands
-   inside its column and the whole board, frame included, stays on screen. */
-aside.side:last-of-type{transform-style:flat;perspective:1500px;perspective-origin:0 40%}
 aside.side:last-of-type .infopanel{transform:rotateY(-11deg);transform-origin:0 50%;width:calc(100% - 12px)}
 .ceilingbeam{height:14px;margin:0 -20px;background:linear-gradient(180deg,#3d3a2c,#24231c);border-bottom:2px solid #0e0f0c;box-shadow:0 8px 14px rgba(0,0,0,.45)}
 .floorwrap{margin-top:16px;margin-bottom:128px;perspective:900px;perspective-origin:50% 0}
@@ -158,6 +162,24 @@ aside.side:last-of-type .infopanel{transform:rotateY(-11deg);transform-origin:0 
 .otsuboard{background:#0e1512;border:6px solid #3f3826;box-shadow:inset 0 0 40px rgba(0,0,0,.6);padding:6px}
 canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
 .deskedge{margin:14px -6px -4px;min-height:34px;background:linear-gradient(180deg,#3a2f1e,#171208);border-top:3px solid #5a4a2e;box-shadow:0 -10px 22px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;color:#cbbd8d;font-family:var(--serif);letter-spacing:.28em;font-size:11px;text-align:center;padding:6px}
+/* ===== Desktop & landscape phones only (portrait phones, <=820px, keep
+   the floor layout above exactly as it was): the Otsu floor board was the
+   overlap culprit. Its steep 23deg tilt in a close 900px perspective made
+   its lower edge swell far beyond the centre column, so it slid under the
+   right-hand information board, the tab strip and the intercept (units)
+   tab beside it. The floor boards now sit in a farther perspective with a
+   gentler tilt, and the Otsu board itself is a touch narrower, so even
+   its magnified lower edge stays inside the centre column and clear of
+   everything on the right. The canvas scales with the board, so the
+   tracks and labels stay legible. The left board gets the same 12px
+   magnification allowance the right board already had, so both boards
+   sit fully inside their columns at the same angle. ===== */
+@media (min-width:821px){
+  aside.side:first-of-type .infopanel{width:calc(100% - 12px);margin-left:12px}
+  .floorwrap{perspective:1900px;margin-bottom:96px}
+  .ko-plane{transform:rotateX(11deg)}
+  .otsu-plane{transform:rotateX(15deg);width:92%;margin-left:auto;margin-right:auto}
+}
 /* layout never restacks: on narrow screens the scaler shrinks the whole room instead */
 
 /* ===== Mobile-game shell (phones only; desktop layout above is untouched) ===== */
@@ -1314,7 +1336,7 @@ function renderIntel(){
     var raltTxt= it.radarAlt!=null? fmtAltErr(it.radarAlt,it.radarAltErr)+(it.radarAltBad?'（荒天で誤差大）':'') : (it.src.radar? '不明（荒天等で乙も測定不能）' : '未測定');
     var conf = it.err<=14? '高（監視哨が追跡中）' : it.err<=40? '中（電探で追跡中）' : '低（概略のみ）';
     box.innerHTML='<div class="intel"><b>'+sel.label+' ― 推定 '+cnt+'</b>'+
-      '<p>推定目標：<b>'+tgt.name+'</b> ／ 推定高度 '+alt+' ／ 速度 約'+Math.round(sel.speed*9)+'km/h<br>'+
+      '<p>推定高度 '+alt+' ／ 速度 約'+Math.round(sel.speed*9)+'km/h<br>'+
       '電探・乙の高度：'+raltTxt+' ― 迎撃高度は推定高度の誤差範囲（±）を見て決めよ（甲は高度を測れない）<br>'+
       '目標到達まで 約'+eta+'分（報告が増えるほど位置精度は上がる。航跡は地平面の乙情報盤で確認）<br>'+
       '情報源：'+srcList(it)+' ／ 最終報告：'+it.lastSrc+'（'+Math.max(0,G.t-it.lastT)+'分前）／ 位置精度：'+conf+'<br>'+
@@ -1323,7 +1345,7 @@ function renderIntel(){
   seen.forEach(function(e){
     if(e.bombed&&e.retreating) return;
     var d=document.createElement('button'); d.className='btn small'; d.style.margin='0 6px 6px 0';
-    d.textContent=e.label+' → '+cityById(e.target).name+(e.intel.countLo!=null?'（'+e.intel.countLo+'〜'+e.intel.countHi+'機）':'（機数不明）');
+    d.textContent=e.label+(e.intel.countLo!=null?'（'+e.intel.countLo+'〜'+e.intel.countHi+'機）':'（機数不明）');
     d.onclick=function(){ G.selectedEnemy=e.id; renderIntel(); };
     list.appendChild(d);
   });
@@ -1488,7 +1510,7 @@ function sendManuscript(){
   var tgt=cityById(e.target);
   G.manuscript={ readyAt:G.t+2, ready:false, district:tgt.district, label:e.label, err:e.intel.err,
     countLo:e.intel.countLo, countHi:e.intel.countHi, alt:e.intel.alt, altErr:e.intel.altErr, altSrc:e.intel.altSrc };
-  log('放送原稿を作成 ― '+e.label+'（推定目標 '+tgt.name+'）の現時点の情報をまとめ、伝令が廊下を走る。放送室到着まで約2分。','warn');
+  log('放送原稿を作成 ― '+e.label+'の現時点の情報をまとめ、伝令が廊下を走る。放送室到着まで約2分。','warn');
   renderBroadcast(); renderRoom();
 }
 function doBroadcast(){
