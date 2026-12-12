@@ -25,6 +25,13 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),16px)}a{color:var(--acce
 .startbar .scen span{display:none}
 .startbar #startBtn{font-size:17px;padding:10px 26px;letter-spacing:.14em;font-weight:700}
 .startbar .sb-status{flex-basis:100%;text-align:center;font-size:12px;color:var(--dim);margin:0}
+.startbar{padding-right:96px}
+.startbar.hidden{display:none!important}
+.startbar .startbar-close{position:absolute;top:6px;right:8px;min-height:32px;padding:4px 10px;font-size:12px;letter-spacing:.08em;background:#191b17}
+#startbarReopen{display:none;position:sticky;top:0;z-index:60;background:#22251e;border-bottom:2px solid var(--line2);padding:5px 10px;text-align:right;box-shadow:0 6px 14px rgba(0,0,0,.45)}
+#startbarReopen.show{display:block}
+#startbarReopen button{min-height:32px;padding:4px 12px;font-size:12px;letter-spacing:.08em}
+@media (max-width:820px){#startbarReopen{display:none!important}}
 /* scaler — the operations room keeps the exact PC 3-column layout on phones too:
    the whole room is shrunk to fit the screen width instead of restacking */
 #scaleWrap{position:relative;overflow:hidden;width:100%}
@@ -295,7 +302,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
    still be chosen and the operation started in landscape too. Narrower
    landscape phones (<=820px) keep their compact top bar with pause / pace. */
 @media (min-width:821px) and (max-width:1100px) and (orientation:landscape) and (max-height:540px){
-  body:not(:has(#mFlow.show)) .startbar{display:none}
+  body:not(:has(#mFlow.show)) .startbar,body:not(:has(#mFlow.show)) #startbarReopen{display:none!important}
   .topbar{padding:5px 10px;gap:6px}
   .topbar h1{font-size:15px}
   .topbar h1 small{display:none}
@@ -319,7 +326,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
 </header>
 
 <!-- START BAR: difficulty (scenario) + game start — always at the top, PC and phone alike -->
-<div class="startbar" aria-label="難易度設定と作戦開始">
+<div class="startbar" id="startbar" aria-label="難易度設定と作戦開始">
   <div class="sb-group">
     <span class="sb-label">難易度設定</span>
     <div class="scenarios" id="scenBox">
@@ -354,7 +361,9 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
     <button class="btn small tmode" data-tmode="x4" title="×96 ― ゲーム内1分が現実の約0.63秒で進む">×96</button>
   </div>
   <p class="sb-status"><span id="phaseLabel">難易度を選んで「作戦開始」。</span>　<span id="condLine"></span>　<span id="timeModeNote">現在の時間進行：×24（ゲーム内1分＝現実の2.5秒）</span></p>
+  <button class="btn small startbar-close" id="startbarCloseBtn" type="button" aria-controls="startbar" aria-expanded="true" title="上部の設定タブを閉じる（盤面を広く使う）">閉じる ×</button>
 </div>
+<div id="startbarReopen"><button class="btn small" id="startbarOpenBtn" type="button" aria-controls="startbar" aria-expanded="false" title="難易度・マニュアル設定を開く">設定を開く ▾</button></div>
 
 <!-- ===== Mobile flow: title → how to play → difficulty → start (phones only) ===== -->
 <div id="mFlow" class="show" aria-label="タイトル画面">
@@ -446,7 +455,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
     <section class="tabpage active" id="l-ops">
       <h2>作戦命令</h2>
       <div class="brief" id="briefText">敵大型機が接近中。監視艇・電探・監視哨の報告は<strong>情報標示盤</strong>・<strong>甲情報盤</strong>・<strong>乙情報盤</strong>に上がり、進路は<strong>情報地図盤</strong>で読む。<strong>警報・迎撃・高射・放送</strong>を指揮せよ。<div class="sig">―― 東部軍管区司令部</div></div>
-      <p class="note">遊び方：①右「部隊」で発進 → ②情報地図盤をクリックし迎撃点 → ③高度を合わせる → ④「警報」「放送」の時機を決める。作戦は全編隊が帰投して盤外へ去るまで続く。</p>
+      <p class="note">遊び方：①右「部隊」で発進 → ②情報地図盤をクリックし迎撃点 → ③高度を合わせる → ④「警報」「放送」の時機を決める。作戦は全編隊が遁走して盤外へ去るまで続く。</p>
       <p class="note">※ 音が出ます ― ブザー・サイレン・電話のベル・報告の読み上げが流れます。音響と読み上げは、画面上の「音響」「読み上げ」ボタンでいつでも切れます。</p>
     </section>
     <section class="tabpage" id="l-alert">
@@ -1385,7 +1394,12 @@ function speakNextInQueue(){
     return;
   }
   var sel=selectMaleJaVoice();
-  var spokenText= item.kind==='broadcast'? bcSpeechText(item.text) : item.text;
+  // Every kind of reading passes through bcSpeechText, not just the
+  // broadcast: key-event readings carry 投弾 (which voices misread as
+  // とうたま unless it is spelled とうだん) and 遁走中 (spelled
+  // とんそうちゅう), and report readings carry 梯団 — the spoken copy
+  // is normalised for all of them, the screen text never changes.
+  var spokenText= bcSpeechText(item.text);
   var u=new window.SpeechSynthesisUtterance(spokenText);
   u.lang='ja-JP'; u.rate= item.kind==='broadcast'? 0.95 : 1.02; u.pitch=sel.pitch; u.volume=1.0;
   if(sel.voice) u.voice=sel.voice;
@@ -1471,10 +1485,12 @@ function numJa(n){ // Japanese reading of a small integer (for the echelon numbe
 }
 function bcSpeechText(text){ // the text handed to the speech synthesiser.
   // The screen and the 放送記録 keep the kanji wording exactly as written;
-  // only the spoken copy spells out the reading the user confirmed —
+  // only the spoken copy spells out the readings the user confirmed —
   // 梯団 is read ていだん, so 第〇梯団 becomes だい〇ていだん (the echelon
   // number itself is also written out in kana, so the voice cannot read
-  // it as separate digits or pick a wrong kanji reading).
+  // it as separate digits or pick a wrong kanji reading). 投弾 is read
+  // とうだん (voices otherwise say とうたま) and 遁走 is read とんそう,
+  // so a withdrawing enemy is announced 「〜へとんそうちゅう」.
   if(!text) return text;
   var s=String(text);
   s=s.replace(/第(\d+)梯団/g,function(_,d){ return 'だい'+numJa(parseInt(d,10))+'ていだん'; });
@@ -1482,6 +1498,10 @@ function bcSpeechText(text){ // the text handed to the speech synthesiser.
     return 'だい'+({'一':'いち','二':'に','三':'さん','四':'よん','五':'ご','六':'ろく','七':'なな','八':'はち','九':'きゅう'})[k]+'ていだん';
   });
   s=s.replace(/梯団/g,'ていだん');
+  s=s.replace(/再投弾/g,'さいとうだん');
+  s=s.replace(/投弾/g,'とうだん');
+  s=s.replace(/遁走中/g,'とんそうちゅう');
+  s=s.replace(/遁走/g,'とんそう');
   return s;
 }
 function speakBroadcast(text){ // reads the on-screen manuscript text aloud
@@ -1528,10 +1548,12 @@ function reportSpeechText(rep,e,bi){
   else if(it.alt!=null) alt=it.alt;
   if(alt!=null) parts.push(String(Math.round(alt/100)*100));
   // Direction of travel, as the board shows it: the compass point while
-  // approaching (or circling, holding off the coast), and 帰投中 once
-  // the formation has bombed and turned for home.
+  // approaching (or circling, holding off the coast), and 遁走中 once
+  // the formation has bombed and turned for home — a withdrawing enemy
+  // is always announced as fleeing (遁走中, read とんそうちゅう),
+  // never as merely "returning".
   if(secondPending(e)) parts.push(compass8(e.vx,e.vy)+'へ再接近中');
-  else if(e.retreating||e.bombed) parts.push(compass8(e.vx,e.vy)+'へ帰投中');
+  else if(e.retreating||e.bombed) parts.push(compass8(e.vx,e.vy)+'へ遁走中');
   else if(e.loiter&&e.loiter.active) parts.push('旋回中');
   else parts.push('進行方向'+compass8(e.vx,e.vy));
   return parts.join('、');
@@ -1790,13 +1812,15 @@ function renderSensors(){
     html+='<li>'+b.name+'（'+b.line+'）：'+(alive? '警戒中 ― 目視範囲 約'+Math.round(sc.picketRange*0.9)+'km相当':'<b style="color:#e08a80">通信途絶 ― 以後の報告なし</b>')+'</li>';
   });
   RADARS.forEach(function(r){
-    html+='<li>'+r.name+'（'+r.equip+'）：'+(radarOutageActive(sc)? '<b style="color:#e08a80">悪天候のため停止中 ― 報告なし</b>' : '稼働中 ― 電探・乙として高度測定 可'+(r.height?'（タチ20号 ― 乙の中では誤差が小さい）':'（誤差あり）'))+'</li>';
+    var down=G&&G.radarDown&&G.radarDown[r.id]>G.t;
+    html+='<li>'+r.name+'（'+r.equip+'）：'+(radarOutageActive(sc)? '<b style="color:#e08a80">悪天候のため停止中 ― 報告なし</b>' : down? '<b style="color:#e08a80">故障・調整中 ― しばらく報告なし</b>' : '稼働中 ― 電探・乙として高度測定 可'+(r.height?'（タチ20号 ― 乙の中では誤差が小さい）':'（誤差あり）'))+'</li>';
   });
   html+='<li><b>高度を探知できるのは電探・乙のみ</b> ― 甲・監視艇は高度を測れない。監視哨は目視できた場合のみ目測する。乙の高度は誤差（±）付きで情報標示盤・敵情に表示され、迎撃高度の判断材料になる</li>';
   if(radarOutageActive(sc)) html+='<li><b style="color:#e08a80">悪天候のため電波警戒機（甲・乙）は全面的に停止中</b> ― 警戒線の通過も、乙の航跡・高度も一切入らない。監視艇と監視哨だけが頼り</li>';
   else if(sc.dark&&sc.badWx) html+='<li><b style="color:#e08a80">夜間＋荒天 ― 電波警戒機は著しく不正確／一部稼働せず</b>：乙は探知距離が約半分・報告間隔は約3倍・航跡は大きく乱れ途切れ、<b>高度測定も不能</b>。勝浦・千倉の移動式基地は稼働せず、甲の警戒線も通過の約半分を取りこぼす。監視哨・監視艇が頼り</li>';
   else if(sc.badWx) html+='<li>荒天 ― 電探の誤差は増大（誤差係数 '+sc.radarErr+'）。<b>電探・乙の高度は測定不能になることが多く、測れても誤差が非常に大きい（±2600m以上）</b> ― 迎撃高度は幅を持って判断せよ</li>';
   else html+='<li>電探・乙の高度測定 ― 荒天でない場合は誤差付きで測れる（目安：通常 ±1100m前後、銚子・タチ20号は ±650m前後。曇天・内陸・小型機ではさらに大きい）</li>';
+  html+='<li>電探は機材の都合で、基地ごとに<b>故障・調整で報告が途絶える</b>ことがある ― その間、その基地からの航跡・高度は入らない。探知そのものを見落とすこともあり、高度も晴天で掴めないことがある</li>';
   html+='<li>出撃制限：'+(sc.dark? '夜間は夜間戦闘機（第53戦隊・二式複座）のみ発進可。' : '昼間は全戦隊が発進可。')+(sc.badWx? '荒天のため同時に飛ばせるのは'+maxAirborne(sc)+'個戦隊まで。' : (sc.airLimit!=null&&sc.airLimit<4? '曇天のため同時に飛ばせるのは'+maxAirborne(sc)+'個戦隊まで。':''))+'燃料は上昇・交戦で速く減り（滞空 約45〜70分）、着陸後は補給・整備に約16分</li>';
   html+='<li>電波警戒機（甲）警戒線：'+KO_NAMES+' ― 通過の有無のみ。<b>甲は高度を測れない</b></li>';
   html+='<li>電探・乙は<b>内陸部で精度低下</b>（地形反射）― 位置・高度とも粗くなり、航跡は乱れ・途切れ、報告間隔も開く。内陸の追跡は監視哨の目視が要</li>';
@@ -1837,7 +1861,7 @@ function renderIntel(){
       '電探・乙の高度：'+raltTxt+' ― 迎撃高度は推定高度の誤差範囲（±）を見て決めよ（甲は高度を測れない）<br>'+
       '目標到達まで 約'+eta+'分（報告が増えるほど位置精度は上がる。航跡は地平面の乙情報盤で確認）<br>'+
       '情報源：'+srcList(it)+' ／ 最終報告：'+it.lastSrc+'（'+Math.max(0,G.t-it.lastT)+'分前）／ 位置精度：'+conf+'<br>'+
-      '状態：'+(secondPending(sel)?'投弾完了 ― 帰投中と思われたが再接近中（爆弾倉は空ではない模様）':sel.bombed?'投弾完了':sel.retreating?'退却中':'接近中')+' ／ 被害を受けた機数 '+sel.losses+'機</p></div>';
+      '状態：'+(secondPending(sel)?'投弾完了 ― 遁走中と思われたが再接近中（爆弾倉は空ではない模様）':sel.bombed?'投弾完了':sel.retreating?'遁走中':'接近中')+' ／ 被害を受けた機数 '+sel.losses+'機</p></div>';
   } else box.innerHTML='<p class="note">編隊をクリック。</p>';
   seen.forEach(function(e){
     if(e.bombed&&e.retreating&&!secondPending(e)) return;
@@ -1890,7 +1914,7 @@ function bearingText(vx,vy){ return compass8(vx,vy)+'（方位 '+bearingDeg(vx,v
 function boardInfoFor(rep,e){
   var it=e.intel, tgt=cityById(e.target);
   var cnt= it.countLo!=null? it.countLo+'〜'+it.countHi+'機' : '不明';
-  var dir= secondPending(e)? bearingText(e.vx,e.vy)+'へ再接近中（帰投せず）' : e.retreating? bearingText(e.vx,e.vy)+'へ帰投中' : bearingText(e.vx,e.vy)+'へ進行';
+  var dir= secondPending(e)? bearingText(e.vx,e.vy)+'へ再接近中（遁走せず）' : e.retreating? bearingText(e.vx,e.vy)+'へ遁走中' : bearingText(e.vx,e.vy)+'へ進行';
   if(rep.type==='boat'){
     var bt=BOATS.filter(function(b){return b.id===rep.boatId})[0];
     return {key:bt? bt.name : rep.name, foe:'敵（推定）', size: e.small? '小型らしい':'大型らしい', place:(bt? bt.name+'付近' : '沖合'), alt:'不明', count:cnt, dir:dir, time:fmtClock()};
@@ -1944,7 +1968,7 @@ function renderRoom(){
   var e=latestEnemy();
   if(e){
     var it=e.intel, tgt=cityById(e.target);
-    $('dispBody').innerHTML='機種 '+(e.small?'小型機':'大型機（B-29）')+'　／　機数 '+(it.countLo!=null? it.countLo+'〜'+it.countHi+'機':'不明')+'　／　高度 '+(it.alt!=null? fmtAltErr(it.alt,it.altErr)+'（'+(it.altSrc||'概測')+'）':'不明（乙の報告待ち／甲は測定不能）')+'<br>進行方向 '+(secondPending(e)? bearingText(e.vx,e.vy)+'へ再接近中（帰投せず）' : e.retreating? bearingText(e.vx,e.vy)+'へ帰投中' : bearingText(e.vx,e.vy)+'へ進行')+'　／　情報源 '+it.lastSrc+'　／　時刻 '+fmtClock();
+    $('dispBody').innerHTML='機種 '+(e.small?'小型機':'大型機（B-29）')+'　／　機数 '+(it.countLo!=null? it.countLo+'〜'+it.countHi+'機':'不明')+'　／　高度 '+(it.alt!=null? fmtAltErr(it.alt,it.altErr)+'（'+(it.altSrc||'概測')+'）':'不明（乙の報告待ち／甲は測定不能）')+'<br>進行方向 '+(secondPending(e)? bearingText(e.vx,e.vy)+'へ再接近中（遁走せず）' : e.retreating? bearingText(e.vx,e.vy)+'へ遁走中' : bearingText(e.vx,e.vy)+'へ進行')+'　／　情報源 '+it.lastSrc+'　／　時刻 '+fmtClock();
     var dx=e.x-RADARS[0].x, dy=e.y-RADARS[0].y, brg=Math.round((Math.atan2(dx,-dy)*180/Math.PI+360)%360);
     $('dialBearing').textContent=brg+'度';
     $('dialGain').textContent=it.countHi!=null? Math.min(100,Math.round(it.countHi*2.4))+'%' : '――';
@@ -2408,6 +2432,14 @@ function inlandRadarFactor(e){
 //    choose an interception altitude.
 function measureRadarAlt(e, sc, rf, precise){
   if(radarStorm(sc)) return null;
+  if(!sc.badWx){
+    // Even in workable weather the height channel often fails to settle:
+    // the set is up and the contact is plotted, but no altitude can be
+    // read off this report — most often in cloud, then at night, and
+    // sometimes even on a clear day.
+    var failP= sc.radarErr>=1.3? 0.30 : sc.dark? 0.20 : 0.08;
+    if(Math.random()<failP) return null;
+  }
   if(sc.badWx){
     if(Math.random()<0.55) return null;
     var berr=Math.round((2600+(rf-1)*500+(e.small?400:0))/100)*100;
@@ -2438,10 +2470,13 @@ function pushTrack(e){
 function applyReport(rep){
   var e=G.enemies.filter(function(z){return z.id===rep.eid})[0];
   if(!e||e.gone) return;
-  // After bombing, only observation-post reports are still taken: the inland
-  // posts follow the withdrawing formation on its way home. Boats, the Ko
-  // fence and the radars do not report a formation that has already bombed.
-  if(e.bombed && rep.type!=='post' && !secondPending(e)) return;
+  // After bombing, observation-post reports are still taken (the inland
+  // posts follow the fleeing formation over land) and so are Radar Otsu
+  // （乙） reports: once the formation is back over the sea, the coastal
+  // Otsu stations pick it up again and its red track lamps follow it out
+  // on the Otsu board. Boats and the Ko fence do not report a formation
+  // that has already bombed.
+  if(e.bombed && rep.type!=='post' && rep.type!=='radar' && !secondPending(e)) return;
   var sc=G.scen, it=e.intel, tgt=cityById(e.target), first=!e.detected;
   e.detected=true; it.lastT=G.t;
   if(!G.selectedEnemy) G.selectedEnemy=e.id;
@@ -2518,7 +2553,7 @@ function applyReport(rep){
     it.src.post=true; it.lastSrc=rep.name;
     G.lampLit[rep.name]=G.t+9; sndLamp();
     setIntelErr(e,12);
-    log('<span class="src-tag">監視哨</span>'+rep.name+' 直通電話：'+(e.small?'敵小型機':'敵大型機（B-29）')+' '+it.countLo+'〜'+it.countHi+'機を目視確認。高度 '+fmtAltErr(it.alt,it.altErr)+' と目測。'+(secondPending(e)?'投弾を終えた編隊が進路を変え、再び接近中 ― 爆弾倉は空ではない模様。その動きを追跡中。':(e.retreating?'投弾を終えた編隊が内陸を回り込んで帰投中 ― その動きを追跡中。':(e.loiter&&e.loiter.active?'千葉沖で旋回を続けている模様 ― 方位が定まらず、進路は読めない。':'進路は正確に追跡中。'))),'good');
+    log('<span class="src-tag">監視哨</span>'+rep.name+' 直通電話：'+(e.small?'敵小型機':'敵大型機（B-29）')+' '+it.countLo+'〜'+it.countHi+'機を目視確認。高度 '+fmtAltErr(it.alt,it.altErr)+' と目測。'+(secondPending(e)?'投弾を終えた編隊が進路を変え、再び接近中 ― 爆弾倉は空ではない模様。その動きを追跡中。':(e.retreating?'投弾を終えた編隊が内陸を回り込んで遁走中 ― その動きを追跡中。':(e.loiter&&e.loiter.active?'千葉沖で旋回を続けている模様 ― 方位が定まらず、進路は読めない。':'進路は正確に追跡中。'))),'good');
     }
   }
   // information board: write this report into the source's own cell (six fields, unknown stays unknown)
@@ -2540,12 +2575,15 @@ function flashDisp(){
 function checkSensors(e){
   var sc=G.scen;
   if(e.gone) return;
-  // A formation that has bombed and is withdrawing is followed by the
-  // observation posts ONLY (section 4) — that is what the inland posts are
-  // for. Boats, the Ko fence and the radars stay silent for it.
+  // A formation that has bombed and is fleeing （遁走中） is followed by
+  // the observation posts (section 4) over land — that is what the inland
+  // posts are for — AND by Radar Otsu (section 3): once it is back over
+  // the sea, the coastal Otsu stations pick it up again and the red
+  // track lamps on the Otsu board follow it out. Boats and the Ko fence
+  // stay silent for it.
   var returning=(e.bombed||e.retreating) && !secondPending(e);
-  if(!returning){
   var rDead=radarOutageActive(sc); // bad-weather radar blackout (manual toggle): sections 2–3 stay silent
+  if(!returning){
   // 1) picket boats — earliest, one report per boat per formation
   BOATS.forEach(function(b){
     var bs=G.boats.filter(function(z){return z.id===b.id})[0];
@@ -2566,6 +2604,7 @@ function checkSensors(e){
   // 2b) Ko fence in a night storm: the CW fence also loses crossings —
   // half of all crossings are simply never registered (handled at detection
   // time in section 2 by the radarStorm check there).
+  }
   // 3) radar Otsu stations — continuous tracking while in range, report every ~6 min
   // The Hachijo radar's mark on the wall map sits in the inset frame, but for
   // detection its REAL projected position (139.79E / 33.12N, south of the wall
@@ -2573,21 +2612,43 @@ function checkSensors(e){
   // first and its track starts south of the island on the Otsu floor board.
   // Inland, the radar picture also arrives less often: the report interval
   // stretches with the inland factor (6 min on the coast, up to ~15 inland).
+  // This section also runs for a fleeing formation (see the note above):
+  // over land the inland degradation still applies, but over the sea the
+  // coastal stations hold it and the track lamps keep following.
   var rfR=inlandRadarFactor(e);
   // Night + bad weather: the Otsu chain nearly collapses. Two stations
   // (Katsuura / Chikura, the mobile sets) are off the air entirely, the rest
   // reach barely half as far and report only every ~18 minutes.
   var storm=radarStorm(sc);
   var radarGap=6+Math.round((rfR-1)*4)+(storm?12:0);
+  if(!G.radarDown) G.radarDown={};
   if(!rDead&&G.t-e.lastRadar>=radarGap){
     for(var j=0;j<RADARS.length;j++){
       var r=RADARS[j];
       if(storm&&(r.id==='r_katsuura'||r.id==='r_chikura')) continue; // off the air in a night storm
+      if(G.radarDown[r.id]&&G.radarDown[r.id]>G.t) continue; // this station is down (fault / adjustment) — no reports from it
       var rp=r.offmap? proj(139.79,33.12) : [r.x,r.y];
       var rng=storm? r.range*0.5 : r.range;
-      if(distTo(e.x,e.y,rp[0],rp[1])<rng){ e.lastRadar=G.t; scheduleReport(1,{type:'radar', eid:e.id, name:r.name, height:r.height}); break; }
+      if(distTo(e.x,e.y,rp[0],rp[1])<rng){
+        // Occasional set failure: a station drops off the air for a
+        // while (valve trouble / adjustment) and reports nothing until
+        // it is back — more likely in bad weather, but it happens in
+        // fair weather too, so the radar chain is not always there.
+        var faultP= storm? 0 : (sc.badWx? 0.10 : sc.dark? 0.06 : (sc.radarErr>=1.3? 0.07 : 0.035));
+        if(Math.random()<faultP){
+          G.radarDown[r.id]=G.t+12+Math.floor(Math.random()*19); // 12–30 min off the air
+          e.lastRadar=G.t;
+          log('<span class="src-tag">電探・乙</span>'+r.name+' ― <b>機材故障・調整のため報告が途絶</b>。しばらく同基地からの航跡・高度は入らない。','warn');
+          renderSensors();
+          continue;
+        }
+        // A sweep can also simply miss the contact this cycle even
+        // though the station is up — the miss costs a full cycle.
+        var missP= sc.badWx? 0.22 : (sc.radarErr>=1.3? 0.12 : 0.05);
+        if(Math.random()<missP){ e.lastRadar=G.t; continue; }
+        e.lastRadar=G.t; scheduleReport(1,{type:'radar', eid:e.id, name:r.name, height:r.height}); break;
+      }
     }
-  }
   }
   // 4) observation posts — short range, precise, report every ~5 min while visible
   // (the Hachijo post likewise measures from its real position, not the inset)
@@ -2716,7 +2777,7 @@ function tick(){
         if(sd<16){ resolveSecondBombing(e); return; }
         if(!e.secondStrike.warned && sd<115){
           e.secondStrike.warned=true;
-          log('<span class="src-tag">監視哨</span>'+nearestPostName(e.x,e.y)+' 直通電話：<b>帰投中と思われた '+e.label+' が進路を変え、'+st2.name+'方面へ向かう ― 爆弾倉はまだ空ではない模様。</b>警報・高射の備えを怠るな。','warn');
+          log('<span class="src-tag">監視哨</span>'+nearestPostName(e.x,e.y)+' 直通電話：<b>遁走中と思われた '+e.label+' が進路を変え、'+st2.name+'方面へ向かう ― 爆弾倉はまだ空ではない模様。</b>警報・高射の備えを怠るな。','warn');
           sndPhone();
         }
         var sl=Math.sqrt((st2.x-e.x)*(st2.x-e.x)+(st2.y-e.y)*(st2.y-e.y))||1, ss=e.speed*1.1;
@@ -2738,7 +2799,7 @@ function tick(){
       e.x+=e.vx*1.6; e.y+=e.vy*1.6;
       if(e.x<-70||e.x>960||e.y<-70||e.y>980){
         e.gone=true;
-        log(e.label+' ― 盤外へ去り、帰投を確認。これ以上の報告は入らない。');
+        log(e.label+' ― 盤外へ去り、遁走を確認。これ以上の報告は入らない。');
       }
       return;
     }
@@ -2979,7 +3040,7 @@ function resolveBombing(e){
   // --- Surprise second drop on the way home ---
   // Occasionally the formation is NOT empty after its first drop: it turns
   // off its withdrawal route and bombs a second, nearby city on the way
-  // out ("帰還するのかと思ったら、ついでに投弾"). Decided here, at the
+  // out ("遁走するのかと思ったら、ついでに投弾"). Decided here, at the
   // first drop, but NOT announced — the room only learns of it when the
   // posts watch it change course (see the retreating-movement code and
   // the post reports). The second target is a different city within reach
@@ -3048,13 +3109,13 @@ function resolveBombing(e){
   G.results.push({city:tgt.name, district:tgt.district, count:e.count, dmg:dmg, alertNote:alertNote, aaNote:aaNote, fightNote:fightNote, bcNote:bcNote, losses:e.losses, lead:lead});
   scheduleFireReports(e,tgt,dmg);
   var nearPost=nearestPostName(tgt.x,tgt.y);
-  if(e.small){ log('<span class="src-tag">被害発生</span><b>【被害】'+tgt.name+' に銃爆撃 ― 被害発生</b> ― '+(nearPost||'地区本部')+' より：小型機 '+e.count+'機が目標上で銃爆撃を行い、東へ帰投。被害指数 '+dmg+'。'+alertNote+'。着弾・火災の続報は現地報告を待て。','dmg'); showDamageNotice(tgt.name+' に銃爆撃 ― 被害発生', '小型機 '+e.count+'機が目標上で銃爆撃。被害指数 '+dmg+'。火災の有無は現地報告を待て。'); if(SND.ctx) sndBuzzer(1.2); }
-  else { log('<span class="src-tag">被害発生</span><b>【被害】'+tgt.name+' に投弾 ― 被害発生</b> ― '+(nearPost||'地区本部')+' より：'+e.label+' 残存'+e.count+'機が目標上で投弾、爆発音多数を確認。被害指数 '+dmg+'。'+alertNote+'。'+bcNote+'。'+(isFactoryTarget(tgt)?' 目標は軍需工場地区 ― 工場火災の有無は続報で入る。':'')+(e.returnInland?' 投弾後の編隊は内陸を回り込んで帰投する模様 ― 内陸の監視哨が追う。':'')+' 火の手の有無は数分後に現地報告が入る。','dmg'); showDamageNotice(tgt.name+' に投弾 ― 被害発生', e.label+' 残存'+e.count+'機が投弾、爆発音多数。被害指数 '+dmg+'。'+alertNote+'。火の手の有無は数分後に現地報告が入る。'); if(SND.ctx) sndBuzzer(1.2); }
+  if(e.small){ log('<span class="src-tag">被害発生</span><b>【被害】'+tgt.name+' に銃爆撃 ― 被害発生</b> ― '+(nearPost||'地区本部')+' より：小型機 '+e.count+'機が目標上で銃爆撃を行い、東へ遁走。被害指数 '+dmg+'。'+alertNote+'。着弾・火災の続報は現地報告を待て。','dmg'); showDamageNotice(tgt.name+' に銃爆撃 ― 被害発生', '小型機 '+e.count+'機が目標上で銃爆撃。被害指数 '+dmg+'。火災の有無は現地報告を待て。'); if(SND.ctx) sndBuzzer(1.2); }
+  else { log('<span class="src-tag">被害発生</span><b>【被害】'+tgt.name+' に投弾 ― 被害発生</b> ― '+(nearPost||'地区本部')+' より：'+e.label+' 残存'+e.count+'機が目標上で投弾、爆発音多数を確認。被害指数 '+dmg+'。'+alertNote+'。'+bcNote+'。'+(isFactoryTarget(tgt)?' 目標は軍需工場地区 ― 工場火災の有無は続報で入る。':'')+(e.returnInland?' 投弾後の編隊は内陸を回り込んで遁走する模様 ― 内陸の監視哨が追う。':'')+' 火の手の有無は数分後に現地報告が入る。','dmg'); showDamageNotice(tgt.name+' に投弾 ― 被害発生', e.label+' 残存'+e.count+'機が投弾、爆発音多数。被害指数 '+dmg+'。'+alertNote+'。火の手の有無は数分後に現地報告が入る。'); if(SND.ctx) sndBuzzer(1.2); }
   speakEvent(tgt.name+'に'+(e.small?'銃爆撃':'投弾')+'、被害発生');
   renderAlerts(); updateHUD();
 }
 
-// ============ Second drop on the way home (帰投中の再投弾) ============
+// ============ Second drop on the way home (遁走中の再投弾) ============
 // The formation that seemed to be withdrawing turns and bombs a second
 // city with what is left in its bays (a partial load — about 45% of a
 // full strike). Alert / broadcast / AA / fighter factors are judged
@@ -3075,7 +3136,7 @@ function resolveSecondBombing(e){
   rel.forEach(function(did){ var al=G.alerts[did]; if(al&&al.level2At!=null){ var ld=G.t-al.level2At; if(lead===-999||ld>lead){ lead=ld; a=al; } } });
   if(!a){ for(var ri=0;ri<rel.length;ri++){ if(G.alerts[rel[ri]]){ a=G.alerts[rel[ri]]; break; } } }
   var alertFactor, alertNote;
-  if(lead===-999){ alertFactor=1.0; alertNote='空襲警報 未発令 ― 帰投中の再投弾に避難行われず'; }
+  if(lead===-999){ alertFactor=1.0; alertNote='空襲警報 未発令 ― 遁走中の再投弾に避難行われず'; }
   else if(lead<5){ alertFactor=0.92; alertNote='空襲警報 発令後わずか'+lead+'分 ― 再投弾に避難間に合わず'; }
   else if(lead<15){ alertFactor=0.62; alertNote='警報 '+lead+'分前 ― 避難概ね実施'; }
   else if(lead<=40){ alertFactor=0.38; alertNote='警報 '+lead+'分前 ― 避難完了、被害大幅に軽減'; }
@@ -3104,7 +3165,7 @@ function resolveSecondBombing(e){
   // --- Fighter disruption during the second approach ---
   var em2=e.engagedMin2||0;
   var disr = Math.min(0.45, em2*0.06*sc.fighterEff);
-  var fightNote = em2>0? '帰投中に再接近した編隊へ戦闘機隊が交戦し、投弾精度が低下（交戦 '+em2+'分）':'帰投中の再投弾への迎撃なし ― 敵は安定した進路で投弾';
+  var fightNote = em2>0? '遁走中に再接近した編隊へ戦闘機隊が交戦し、投弾精度が低下（交戦 '+em2+'分）':'遁走中の再投弾への迎撃なし ― 敵は安定した進路で投弾';
   if(e.losses>0) fightNote+='／ 来襲からここまでに '+e.losses+'機を喪失';
   // --- Base damage: only the bombs left after the first drop ---
   var base = e.count * (tgt.pop/22) * sc.bomberAcc * 0.45;
@@ -3112,12 +3173,12 @@ function resolveSecondBombing(e){
   if(e.small) dmg=dmg*0.22;
   dmg=Math.round(dmg*10)/10;
   G.damage+=dmg; G.cityDmg=G.cityDmg||{}; G.cityDmg[tgt.id]=(G.cityDmg[tgt.id]||0)+dmg;
-  G.results.push({city:tgt.name+'（帰投中の再投弾）', district:tgt.district, count:e.count, dmg:dmg, alertNote:alertNote, aaNote:aaNote, fightNote:fightNote, bcNote:bcNote, losses:e.losses, lead:lead});
+  G.results.push({city:tgt.name+'（遁走中の再投弾）', district:tgt.district, count:e.count, dmg:dmg, alertNote:alertNote, aaNote:aaNote, fightNote:fightNote, bcNote:bcNote, losses:e.losses, lead:lead});
   scheduleFireReports(e,tgt,dmg);
   var nearPost=nearestPostName(tgt.x,tgt.y);
-  if(e.small){ log('<span class="src-tag">被害発生</span><b>【被害】帰投中と思われた小型機が '+tgt.name+' にも銃爆撃 ― 被害発生</b> ― '+(nearPost||'地区本部')+' より：'+e.label+' 残存'+e.count+'機が進路を変えて目標上で銃爆撃を行い、帰投を再開。被害指数 '+dmg+'。'+alertNote+'。着弾・火災の続報は現地報告を待て。','dmg'); showDamageNotice(tgt.name+' にも銃爆撃 ― 帰投中の再投弾', '帰投中と思われた小型機 '+e.count+'機が進路を変えて銃爆撃。被害指数 '+dmg+'。火災の有無は現地報告を待て。'); if(SND.ctx) sndBuzzer(1.2); }
-  else { log('<span class="src-tag">被害発生</span><b>【被害】帰投中と思われた '+e.label+' が '+tgt.name+' にも投弾 ― 被害発生</b> ― '+(nearPost||'地区本部')+' より：残存'+e.count+'機が帰投の途上で進路を変え、残りの爆弾を投下、爆発音多数を確認。被害指数 '+dmg+'。'+alertNote+'。'+bcNote+'。火の手の有無は数分後に現地報告が入る。','dmg'); showDamageNotice(tgt.name+' にも投弾 ― 帰投中の再投弾', '帰投中と思われた編隊が残りの爆弾を投下。被害指数 '+dmg+'。'+alertNote+'。火の手の有無は数分後に現地報告が入る。'); if(SND.ctx) sndBuzzer(1.2); }
-  speakEvent(tgt.name+'に'+(e.small?'銃爆撃':'投弾')+'、帰投中の再投弾、被害発生');
+  if(e.small){ log('<span class="src-tag">被害発生</span><b>【被害】遁走中と思われた小型機が '+tgt.name+' にも銃爆撃 ― 被害発生</b> ― '+(nearPost||'地区本部')+' より：'+e.label+' 残存'+e.count+'機が進路を変えて目標上で銃爆撃を行い、遁走を再開。被害指数 '+dmg+'。'+alertNote+'。着弾・火災の続報は現地報告を待て。','dmg'); showDamageNotice(tgt.name+' にも銃爆撃 ― 遁走中の再投弾', '遁走中と思われた小型機 '+e.count+'機が進路を変えて銃爆撃。被害指数 '+dmg+'。火災の有無は現地報告を待て。'); if(SND.ctx) sndBuzzer(1.2); }
+  else { log('<span class="src-tag">被害発生</span><b>【被害】遁走中と思われた '+e.label+' が '+tgt.name+' にも投弾 ― 被害発生</b> ― '+(nearPost||'地区本部')+' より：残存'+e.count+'機が遁走の途上で進路を変え、残りの爆弾を投下、爆発音多数を確認。被害指数 '+dmg+'。'+alertNote+'。'+bcNote+'。火の手の有無は数分後に現地報告が入る。','dmg'); showDamageNotice(tgt.name+' にも投弾 ― 遁走中の再投弾', '遁走中と思われた編隊が残りの爆弾を投下。被害指数 '+dmg+'。'+alertNote+'。火の手の有無は数分後に現地報告が入る。'); if(SND.ctx) sndBuzzer(1.2); }
+  speakEvent(tgt.name+'に'+(e.small?'銃爆撃':'投弾')+'、遁走中の再投弾、被害発生');
   renderAlerts(); updateHUD();
 }
 
@@ -3167,26 +3228,26 @@ function buildNewspaper(total, score, prodTotal, grade){
   function fireWord(lv){ return lv>=3? '大火となり、一帯に延焼した' : lv===2? '火災が広がった' : '火の手が上がった'; }
   var fireList=res.filter(function(r){ return effFire(r)>=1; }).map(function(r){ return {city:r.city, lv:effFire(r), dmg:r.dmg, factory:isFactoryTarget(cityOf(r.city))}; });
   var bigFire=fireList.filter(function(f){ return f.lv>=3; });
-  // ---- headline & sub-headline: the worse the night, the heavier the front page ----
+  // ---- headline & sub-headline: the paper speaks with the voice of the
+  // official announcement — brave, controlled, reassuring — whichever way
+  // the night actually went. When the damage was small it celebrates the
+  // enemy's flight; when the damage was large it still insists the enemy
+  // bombed blindly and the harm was slight. The real damage is left to
+  // leak through the rest of the page: the lead, the fire reports and
+  // the target-by-target box below all keep the actual record. ----
   var head, sub;
   if(res.length===0){
     head='敵機、遂に姿を見せず ― 関東は静穏な朝';
-    sub='警戒網は厳重な警戒を続けたが来襲はなく、住民は平常の営みに復した';
-  } else if(total<=0){
-    head='敵編隊を撃退、投弾の被害なし';
-    sub='我が防空隊の迎撃の前に敵は目標へ達し得ず、各地に被害の報はない';
-  } else if(score<=28){
-    head=worst.city+'上空、防空の鉄壁 ― 敵編隊を撃退す';
-    sub='戦闘機隊・高射砲隊が奮戦、敵 '+G.kills+'機を撃墜・撃破 ― 被害は軽微に止まる';
+    sub='警戒網は厳重な警戒を続けたが来襲はなく、住民は平常の営みに復した ― 備えは万全、防空は鉄の守り';
   } else if(score<=55){
-    head=targetTxt+'に投弾 ― 被害を食い止めた防空戦';
-    sub= G.kills>0? ('我が戦闘機隊、敵 '+G.kills+'機を撃墜・撃破 ― 警報が行き渡り避難が進む') : '警報が行き渡り避難は進んだが、迎撃は敵の投弾を阻むに至らず';
-  } else if(score<=95){
-    head=worst.city+'に火の手 ― '+timeWord+'の空襲、各地に爪痕';
-    sub= bigFire.length? (bigFire[0].city+'では火災が広がり、消火活動が続けられた ― 投弾は'+targetNames.length+'箇所に及ぶ') : ('投弾は'+targetNames.length+'箇所に及び、被害の集計が急がれている');
+    head='敵機遁走 ― 我が陸鷲の敢闘';
+    if(total<=0) sub='敵編隊は目標へ達し得ず遁走、各地に被害の報はない ― 備えは万全、防空は鉄の守り';
+    else if(score<=28) sub='我が戦闘機隊・高射砲隊の奮戦の前に敵は遁走 ― 被害は軽微に止まる。備えは万全、防空は鉄の守り';
+    else sub='敵編隊は我が防空隊の敢闘の前に遁走 ― 被害は一部に止まった。備えは万全、防空は鉄の守り';
   } else {
-    head=worst.city+'一帯に猛火 ― 空襲の被害甚大';
-    sub='敵編隊は'+targetNames.length+'箇所に投弾、火災は'+(G.scen.dark?'夜空':'空')+'を焦がした ― 救護と復旧が急務';
+    head='東部軍管区発表 ― 敵機'+bombCount+'機、盲爆す。被害は僅少なる模様';
+    if(score<=95) sub= bigFire.length? ('当局は被害僅少と発表 ― されど'+bigFire[0].city+'では火災が広がり、消火活動が続けられたとの報も伝わる') : ('当局は被害僅少と発表 ― されど投弾は'+targetNames.length+'箇所に及び、現地からは火災の報も伝わる');
+    else sub='当局は被害僅少と発表 ― されど敵編隊は'+targetNames.length+'箇所に投弾、火災は'+(G.scen.dark?'夜空':'空')+'を焦がしたとの報が漏れ伝わる';
   }
   // ---- lead article ----
   var lead='';
@@ -3203,6 +3264,8 @@ function buildNewspaper(total, score, prodTotal, grade){
       lead+='火災の報があったのは'+fireList.slice(0,3).map(function(f){ return f.city; }).join('・')+(fireList.length>3?'など':'')+'で、最も激しかった'+fireList[0].city+'では'+fireWord(fireList[0].lv)+'。';
     }
     lead+='詳しい被害は当局で集計中である。';
+    if(score>55) lead+='東部軍管区の発表は「敵機は盲爆し、被害は僅少なる模様。備えは万全、防空は鉄の守り」とするが、現地から届く火災の報は、その言葉と静かに食い違っている。';
+    else lead+='東部軍管区は「敵機遁走、我が陸鷲の敢闘。備えは万全、防空は鉄の守り」と発表した。';
   }
   // ---- article: the interception ----
   var artFight='';
@@ -3255,6 +3318,13 @@ function buildNewspaper(total, score, prodTotal, grade){
     var lv=effFire(r);
     return '<li>'+r.city+' ― 投弾 '+r.count+'機／被害指数 '+r.dmg+(lv>=1? '／<span class="fire">'+fireLabel(lv)+'</span>':'／火災の報なし')+(r.lead===-999? '／空襲警報なし' : (r.lead>=0? '／空襲警報 '+r.lead+'分前':''))+'</li>';
   }).join('') : '<li>投弾のあった目標はない。</li>';
+  // ---- the official announcement, printed as issued: it never admits
+  // the real totals (those stay in the game's 戦闘詳報, and leak here
+  // only through the fire reports and the target-by-target box). ----
+  var official;
+  if(res.length===0) official='東部軍管区発表によれば、'+timeWord+'、敵機の来襲はなかった。警戒網は厳重に備えを固め、備えは万全、防空は鉄の守りである。国民は安堵し、平常の営みに復されたい。';
+  else if(score<=55) official='東部軍管区発表によれば、来襲した敵編隊は我が陸鷲の敢闘の前に遁走し、被害は僅少である。撃墜・撃破は '+G.kills+'機と発表された。備えは万全、防空は鉄の守りであり、国民は安堵されたい。';
+  else official='東部軍管区発表によれば、来襲した敵機 '+bombCount+'機は我が防空隊の前に盲爆し、被害は僅少なる模様である。撃墜・撃破は '+G.kills+'機と発表された。備えは万全、防空は鉄の守りであり、国民は安堵されたい。';
   return '<section class="paper" aria-label="翌日の新聞（架空の戦時紙面）">'+
     '<div class="paper-top"><span>'+dateLine+'</span><span>第 一 面</span><span>帝都防空日報社</span></div>'+
     '<h4 class="paper-name">帝都防空日報</h4>'+
@@ -3267,7 +3337,7 @@ function buildNewspaper(total, score, prodTotal, grade){
       '<article><h6>我が防空隊の迎撃</h6><p>'+artFight+'</p></article>'+
       '<article><h6>火災と現地の状況</h6><p>'+artFire+'</p></article>'+
       '<article><h6>警報とラジオ ― 住民の避難</h6><p>'+artCivil+'</p></article>'+
-      '<article><h6>軍発表の要旨</h6><p>東部軍管区の発表によれば、来襲した敵編隊のうち投弾に及んだものは延べ'+bombCount+'機、我が方の確認した撃墜・撃破は'+G.kills+'機、各地の被害指数の合計は'+total+'に上る。総合の損失（生産停滞を含む）は'+score+'と見積もられ、防空の評価は「'+grade+'」とされた。</p></article>'+
+      '<article><h6>東部軍管区発表</h6><p>'+official+'</p></article>'+
     '</div>'+
     '<div class="paper-box"><b>各地の被害まとめ ― 投弾目標別</b><ul>'+boxRows+'</ul></div>'+
     '<p class="paper-foot"><span>帝都防空日報社　発行</span><span>本紙は空襲の翌朝、関東各地からの報告をもとに編まれた。</span></p>'+
@@ -3277,7 +3347,7 @@ function buildNewspaper(total, score, prodTotal, grade){
 function finishGame(){
   G.over=true; G.running=false; clearInterval(timer); timer=null; droneStop();
   $('pauseBtn').disabled=true;
-  log('全梯団の投弾が終わり、盤外への帰投を確認した。各地区の被害報告を取りまとめよ。','warn');
+  log('全梯団の投弾が終わり、盤外への遁走を確認した。各地区の被害報告を取りまとめよ。','warn');
   var total=Math.round(G.damage);
   // Production loss: minutes spent under an alert — factories stopped or slowed — plus
   // fatigue from over-early broadcasts. The grade is judged on damage PLUS
@@ -3456,6 +3526,22 @@ function mSyncScen(){
 // Manual-mode option buttons (shared by the desktop start bar and the phone
 // flow — both sets stay in sync): picking any option rebuilds the manual
 // scenario and selects manual mode, so the choice is never silently ignored.
+// Top start bar (difficulty / manual settings) can be closed when it gets
+// in the way — especially with the manual options open — and reopened from
+// the slim strip that takes its place. Closing only hides the bar; the
+// chosen difficulty / manual settings are untouched.
+(function(){
+  var sb=$('startbar'), ro=$('startbarReopen'), cb=$('startbarCloseBtn'), ob=$('startbarOpenBtn');
+  if(!sb||!cb||!ob) return;
+  cb.addEventListener('click',function(){
+    sb.classList.add('hidden'); if(ro) ro.classList.add('show');
+    cb.setAttribute('aria-expanded','false'); ob.setAttribute('aria-expanded','false');
+  });
+  ob.addEventListener('click',function(){
+    sb.classList.remove('hidden'); if(ro) ro.classList.remove('show');
+    cb.setAttribute('aria-expanded','true'); ob.setAttribute('aria-expanded','true');
+  });
+})();
 window.__refreshManualUI=function(){
   var show=scenIdx===3;
   var mb=$('manualBox'); if(mb) mb.style.display=show?'flex':'none';
