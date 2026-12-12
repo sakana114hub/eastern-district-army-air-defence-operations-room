@@ -1278,7 +1278,7 @@ function sndRadio(){ // studio cue: chime + a breath of static before the announ
 // is spoken at all. Everything is feature-detected and wrapped in
 // try/catch: where speech synthesis is unavailable the game proceeds
 // without a voice. ==
-var TTS={on:true, _kind:null, _lastReportAt:0, _lastReportKey:{}, _lastReportKeyAt:{}, _lastEventAt:0, _lastEventKey:null, _lastEventKeyAt:0, _cachedVoices:[], _primed:false, _pendingSpeak:null};
+var TTS={on:true, _kind:null, _lastReportAt:0, _lastReportKey:{}, _lastReportKeyAt:{}, _lastEventAt:0, _lastEventKey:null, _lastEventKeyAt:0, _cachedVoices:[], _primed:false, _pendingSpeak:null, _queue:[], _speaking:false, _curId:0, _watchdog:null, _resumeIv:null};
 function bcVoices(){
   try{
     var v=(window.speechSynthesis&&window.speechSynthesis.getVoices())||[];
@@ -1294,6 +1294,10 @@ function primeSpeech(){ // call from a user tap: loads the voice list and
     bcVoices();
     try{ ss.resume(); }catch(e){}
     if(!TTS._primed){
+      // Only prime when nothing real is speaking or queued: the silent
+      // utterance itself occupies the synthesiser, and real speech used
+      // to collide with it.
+      if(TTS._speaking||(TTS._queue&&TTS._queue.length)||ss.speaking||ss.pending) return;
       TTS._primed=true;
       var u=new window.SpeechSynthesisUtterance(' ');
       u.volume=0; u.lang='ja-JP';
@@ -1330,13 +1334,43 @@ function selectMaleJaVoice(){
   if(unknown.length) return {voice:unknown[0], pitch:0.6};
   return {voice:ja[0], pitch:0.5}; // female-named voices only: use one, pitched well down
 }
-function speakJaNow(text, kind, waited){
+// ---- Speech queue: utterances are spoken ONE AT A TIME, in turn. ==
+// Bug fix (音声が重なると喋らなくなる): the old code answered any
+// overlap with ss.cancel() followed 90ms later by ss.speak(). On
+// several browsers (notably iOS Safari and Chrome) speak() right
+// after cancel() is silently dropped, and repeated cancels can leave
+// the synthesiser stuck with speaking=true forever — from then on
+// every call took the same cancel path and nothing was ever heard
+// again. Speech is therefore NEVER cancelled to make room any more:
+// new utterances join a queue and each starts only when the previous
+// one's onend/onerror fires. Priorities only reorder the WAITING
+// queue (broadcasts and alerts ahead of plain reports); the voice
+// actually speaking is always allowed to finish. A watchdog plus a
+// periodic resume() guard against the known platform stalls (Chrome
+// pausing long utterances, a lost onend), recovering by advancing
+// the queue instead of going silent for the rest of the session.
+function speechQueueAdvance(id){
+  if(id!==TTS._curId) return; // a stale callback from a cancelled utterance
+  TTS._speaking=false; TTS._kind=null;
+  if(TTS._watchdog){ clearTimeout(TTS._watchdog); TTS._watchdog=null; }
+  if(TTS._resumeIv){ clearInterval(TTS._resumeIv); TTS._resumeIv=null; }
+  setTimeout(speakNextInQueue,140); // a breath between utterances also helps fragile synthesisers
+}
+function speakNextInQueue(){
+  if(!TTS.on){ TTS._queue.length=0; return; }
+  if(TTS._speaking) return;
+  var item=TTS._queue.shift();
+  if(!item) return;
   var ss=window.speechSynthesis;
-  if(!bcVoices().length && !waited){
-    // The voice list often arrives late (voiceschanged). Wait briefly for
-    // it, then speak anyway with the lang default rather than dropping.
+  if(!item.waited && !bcVoices().length){
+    // The voice list often arrives late (voiceschanged). Hold THIS
+    // item briefly for it, then speak anyway with the lang default
+    // rather than dropping it.
+    item.waited=true;
+    TTS._queue.unshift(item);
+    TTS._speaking=true; // reserve the slot while waiting so nothing jumps in
     var done=false;
-    var finish=function(){ if(done) return; done=true; if(TTS.on) speakJaNow(text,kind,true); };
+    var finish=function(){ if(done) return; done=true; TTS._speaking=false; if(TTS.on) speakNextInQueue(); };
     try{
       if(ss.addEventListener){
         var h=function(){ try{ ss.removeEventListener('voiceschanged',h); }catch(e){} finish(); };
@@ -1347,36 +1381,66 @@ function speakJaNow(text, kind, waited){
     return;
   }
   var sel=selectMaleJaVoice();
-  var u=new window.SpeechSynthesisUtterance(kind==='broadcast'? bcSpeechText(text) : text);
-  u.lang='ja-JP'; u.rate= kind==='report'? 1.02 : 0.95; u.pitch=sel.pitch; u.volume=1.0;
+  var spokenText= item.kind==='broadcast'? bcSpeechText(item.text) : item.text;
+  var u=new window.SpeechSynthesisUtterance(spokenText);
+  u.lang='ja-JP'; u.rate= item.kind==='broadcast'? 0.95 : 1.02; u.pitch=sel.pitch; u.volume=1.0;
   if(sel.voice) u.voice=sel.voice;
-  TTS._kind=kind;
-  u.onend=function(){ if(TTS._kind===kind) TTS._kind=null; };
-  u.onerror=function(){ if(TTS._kind===kind) TTS._kind=null; };
+  TTS._speaking=true;
+  TTS._kind= item.kind==='alert'? 'report' : item.kind;
+  TTS._curId++;
+  var id=TTS._curId;
+  u.onend=function(){ speechQueueAdvance(id); };
+  u.onerror=function(){ speechQueueAdvance(id); };
+  // Watchdog: if onend never comes (lost callback / stalled engine),
+  // cancel just this utterance and move on — the queue, and with it
+  // all later speech, survives instead of the voice dying outright.
+  var limit=Math.min(30000, Math.max(9000, 5000+String(spokenText).length*450));
+  TTS._watchdog=setTimeout(function(){
+    if(id!==TTS._curId||!TTS._speaking) return;
+    try{ ss.cancel(); }catch(e){}
+    speechQueueAdvance(id);
+  },limit);
+  // Chrome silently pauses long utterances (~15s) unless resume() is
+  // called periodically; keep nudging while this utterance runs.
+  if(TTS._resumeIv) clearInterval(TTS._resumeIv);
+  TTS._resumeIv=setInterval(function(){ try{ ss.resume(); }catch(e){} },4000);
   try{ ss.resume(); }catch(e){}
-  ss.speak(u);
+  try{ ss.speak(u); }catch(e){ speechQueueAdvance(id); }
 }
-function speakJa(text, kind){ // kind: 'broadcast' | 'report'
+function speakJa(text, kind, priority){ // kind: 'broadcast' | 'report' | 'alert'
   if(!TTS.on) return;
   if(!text) return;
   try{
     if(!('speechSynthesis' in window)||typeof window.SpeechSynthesisUtterance==='undefined') return;
     var ss=window.speechSynthesis;
     try{ ss.resume(); }catch(e){} // a stuck-paused synthesiser stays silent otherwise
-    if(ss.speaking||ss.pending){
-      if(TTS._kind==='broadcast'&&kind==='report') return; // never talk over a broadcast
-      // speak() immediately after cancel() is dropped by some browsers —
-      // cancel first, then speak a beat later.
-      try{ ss.cancel(); }catch(e){}
-      TTS._kind=null;
-      TTS._pendingSpeak={text:text, kind:kind};
-      setTimeout(function(){
-        var p=TTS._pendingSpeak; if(!p) return; TTS._pendingSpeak=null;
-        if(TTS.on) speakJaNow(p.text,p.kind,false);
-      },90);
-      return;
+    var prio= (typeof priority==='number')? priority : (kind==='broadcast'? 2 : 0);
+    if(prio<2){
+      // Never talk over a broadcast: while one is speaking or already
+      // waiting its turn, plain reports and events are dropped, as
+      // before — but the broadcast itself is never interrupted.
+      if(TTS._kind==='broadcast') return;
+      for(var q=0;q<TTS._queue.length;q++){ if(TTS._queue[q].kind==='broadcast') return; }
     }
-    speakJaNow(text,kind,false);
+    // The identical line is already waiting: saying it twice adds nothing.
+    for(var d=0;d<TTS._queue.length;d++){ if(TTS._queue[d].text===text) return; }
+    var item={text:text, kind:kind, prio:prio, waited:false};
+    // Insert behind everything of equal or higher priority, ahead of
+    // lower-priority items still waiting (never ahead of the voice
+    // currently speaking — that one always finishes).
+    var at=TTS._queue.length;
+    for(var i=0;i<TTS._queue.length;i++){ if(TTS._queue[i].prio<prio){ at=i; break; } }
+    TTS._queue.splice(at,0,item);
+    // Cap the backlog so a burst of reports cannot talk for minutes:
+    // when full, the lowest-priority, oldest waiting report is shed;
+    // broadcasts and alerts are never shed.
+    while(TTS._queue.length>4){
+      var shed=-1;
+      for(var s=TTS._queue.length-1;s>=0;s--){ if(TTS._queue[s].prio<2){ shed=s; break; } }
+      if(shed<0) break;
+      TTS._queue.splice(shed,1);
+    }
+    speakNextInQueue();
   }catch(e){ /* speech unavailable — the game itself is unaffected */ }
 }
 function numJa(n){ // Japanese reading of a small integer (for the echelon number)
@@ -1491,8 +1555,9 @@ function speakEvent(text){
 // suffix anywhere (alert tab, 東部軍管区情報, and this reading alike):
 // a prefecture district is spoken with 地区 appended (千葉→千葉地区),
 // a district already named 〜地区 keeps its name as-is (京浜地区).
-// Spoken as 'report' kind so it never talks over a 東部軍管区情報
-// broadcast, and NOT passed through speakEvent's throttle: an alert is
+// Queued at alert priority: it never talks over a 東部軍管区情報
+// broadcast (it waits its turn behind one), and it is NOT passed
+// through speakEvent's throttle: an alert is
 // a deliberate order, and every issuance is announced. Cancellation is
 // not read aloud. Silent when the unified 読み上げ switch is off.
 function alertSpeechText(dist, level){
@@ -1509,10 +1574,15 @@ function speakAlert(dist, level){
   var text=alertSpeechText(dist, level);
   if(!text) return;
   primeSpeech(); // inside the tap on the alert button, so the reading is allowed to speak
-  speakJa(text,'report');
+  speakJa(text,'alert',2); // an alert queues ahead of waiting reports but never cancels the voice speaking
 }
 function stopBroadcastSpeech(){
   TTS._pendingSpeak=null;
+  TTS._queue.length=0;
+  TTS._curId++; // invalidate the in-flight utterance's callbacks before cancelling it
+  TTS._speaking=false;
+  if(TTS._watchdog){ clearTimeout(TTS._watchdog); TTS._watchdog=null; }
+  if(TTS._resumeIv){ clearInterval(TTS._resumeIv); TTS._resumeIv=null; }
   try{ if('speechSynthesis' in window) window.speechSynthesis.cancel(); }catch(e){}
   TTS._kind=null;
 }
