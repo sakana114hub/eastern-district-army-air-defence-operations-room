@@ -466,7 +466,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
     </section>
     <section class="tabpage" id="l-radio">
       <h2>放送室 ― 日本放送協会</h2>
-      <p class="note">原稿の到着まで約2分。その後の新報告は含まれない。</p>
+      <p class="note">原稿の到着まで約2分。その後の新報告は含まれない。放送すると原稿がそのまま音声で読み上げられる（ブザーの後に読み始める）。入ってくる報告も、要点だけ短く読み上げられる（例：「千葉、敵、大型、3000」）。どちらも男性声限定で、下の「音声読み上げ設定」で放送読み上げと情報読み上げを別々に入／切できる。切にした方は一切読み上げない。</p>
       <div id="bcRoomStat" class="bcstat">状態：待機中（原稿なし）</div>
       <div id="bcBox"></div>
       <p class="hint">早く流せば避難時間は増えるが概略に。警報との併用が有効。</p>
@@ -1154,16 +1154,19 @@ function sndBoard(){ // display board: rotating character discs clattering into 
   tone(700,0.09,'square',0.07,0.66);
 }
 function sndNeon(){ noiseBurst(0.2,0.12,0,5000); tone(3200,0.25,'sine',0.03,0); } // Ko board neon tube striking
-function buzzAt(t, dur, vol){ // one "ブーッ" — a rough mains buzzer: saw + sub-square
+function buzzAt(t, dur, vol, fund){ // one "ブーッ" — a rough mains buzzer: saw + sub-square
   // chopped at ~26Hz so it growls rather than beeps; steady body, hard attack, clean cut.
   // Pitch raised a step from the earlier low setting (128→172Hz fundamental,
   // sub-square and harmonic raised in proportion, lowpass opened to match);
-  // duration is unchanged — still one long continuous tone.
+  // duration is unchanged — still one long continuous tone. An optional
+  // higher fundamental (fund) gives the broadcast cue its own, brighter
+  // buzzer voice while keeping the same growl and length.
   if(!SND.ctx) return;
-  var o1=SND.ctx.createOscillator(); o1.type='sawtooth'; o1.frequency.value=172;
-  var o2=SND.ctx.createOscillator(); o2.type='square'; o2.frequency.value=86;
-  var o3=SND.ctx.createOscillator(); o3.type='sawtooth'; o3.frequency.value=258;
-  var f=SND.ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=1280; f.Q.value=0.6;
+  var F=fund||172;
+  var o1=SND.ctx.createOscillator(); o1.type='sawtooth'; o1.frequency.value=F;
+  var o2=SND.ctx.createOscillator(); o2.type='square'; o2.frequency.value=F/2;
+  var o3=SND.ctx.createOscillator(); o3.type='sawtooth'; o3.frequency.value=F*1.5;
+  var f=SND.ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=Math.round(1280*F/172); f.Q.value=0.6;
   var g=SND.ctx.createGain(); g.gain.value=0;
   var lfo=SND.ctx.createOscillator(); lfo.type='square'; lfo.frequency.value=26;
   var lg=SND.ctx.createGain(); lg.gain.value=vol*0.45;
@@ -1180,6 +1183,17 @@ function sndBuzzer(sec){ // one long, continuous ブーーーッ (room buzzer, N
   // down (ウー), the buzzer never changes pitch, so the ear separates them.
   if(!SND.ctx) return;
   buzzAt(SND.ctx.currentTime, sec||1.8, 0.19);
+}
+function sndBroadcastBuzzer(sec){ // broadcast cue buzzer: the same long,
+  // continuous ブーーーッ as the room buzzer and the same length (about
+  // 1.8 s), but pitched clearly higher than before (172→264Hz fundamental,
+  // sub-square and harmonic raised in proportion) so pressing 「放送する」
+  // sounds brighter than the room's report buzzer. Returns the seconds
+  // sounded (0 when no audio), so the spoken reading can start after it.
+  if(!SND.ctx) return 0;
+  var d=sec||1.8;
+  buzzAt(SND.ctx.currentTime, d, 0.19, 264);
+  return d;
 }
 function sndSiren(cycles){ // air-raid siren "ウー": a slow wail, pitch rising and falling.
   // 警戒 = one wail, 空襲 = two wails. Sine + triangle through a gently sweeping
@@ -1266,6 +1280,166 @@ function droneUpdate(){
 function sndRadio(){ // studio cue: chime + a breath of static before the announcer
   tone(880,0.18,'sine',0.12,0); tone(1174,0.22,'sine',0.10,0.16); noiseBurst(0.35,0.05,0.4,1200);
 }
+// ============ Speech: TWO independent readings, both MALE VOICE ONLY ==
+// (1) Broadcast speech — the 東部軍管区情報 manuscript read aloud when the
+//     player broadcasts it (speakBroadcast).
+// (2) Report speech — each incoming enemy report read as a SHORT key-point
+//     call only, e.g. 「千葉、敵、大型、3000」: place, enemy, size and
+//     altitude, nothing else (speakReportShort, called from applyReport).
+// Each reading has its OWN on/off switch (TTS.broadcast / TTS.report),
+// both living together under 「音声読み上げ設定」 in the 放送 tab so the
+// settings are easy to find; OFF means that reading is never spoken at
+// all — both speak functions check their own flag first, and turning a
+// switch off also cancels any speech in progress.
+// MALE VOICE ONLY (both readings): a Japanese voice that can be told to
+// be male is preferred; a voice that can be told to be FEMALE is never
+// used. When no voice can be identified as male but a Japanese voice of
+// unknown gender exists, that voice is used with its pitch lowered so
+// it sounds masculine. When the ONLY Japanese voices available are
+// identifiable female voices, nothing is read aloud at all.
+// Everything is feature-detected and wrapped in try/catch: where speech
+// synthesis is unavailable (or blocked), the game simply proceeds
+// without a voice — no error, no change to anything else. ==
+var TTS={broadcast:true, report:true, _kind:null, _lastReportAt:0, _lastReportKey:{}, _lastReportKeyAt:{}};
+function bcVoices(){
+  try{ return (window.speechSynthesis&&window.speechSynthesis.getVoices())||[]; }catch(e){ return []; }
+}
+function isJaVoice(v){
+  if(!v) return false;
+  if(v.lang&&v.lang.replace('_','-').toLowerCase().indexOf('ja')===0) return true;
+  return !!(v.name&&/japan/i.test(v.name));
+}
+function voiceGender(v){ // 'male' / 'female' / 'unknown', from the voice name / URI
+  var s=(' '+(v.name||'')+' '+(v.voiceURI||'')+' ').toLowerCase();
+  // female is checked FIRST: the word "female" itself contains "male",
+  // and several female voice names would otherwise be misread.
+  var female=['female','woman','女性','女声','kyoko','haruka','ayumi','nanami','aoi','mayu','sakura','kaho','mizuki','akari','yui','hana','ichika','sayaka','o-ren','oren'];
+  for(var i=0;i<female.length;i++){ if(s.indexOf(female[i])>=0) return 'female'; }
+  var male=['male','男性','男声','ichiro','otoya','keita','hattori','takumi','daichi','naoki','kenji','hiroto','kenta'];
+  for(var j=0;j<male.length;j++){ if(s.indexOf(male[j])>=0) return 'male'; }
+  return 'unknown';
+}
+function selectMaleJaVoice(){
+  // Returns {voice, pitch, blocked}: a confirmed male voice at a natural
+  // low pitch; an unknown-gender Japanese voice at a lowered pitch (so
+  // it sounds masculine); blocked:true when only identifiable female
+  // Japanese voices exist — the caller must then stay silent.
+  var vs=bcVoices(), ja=[], i;
+  for(i=0;i<vs.length;i++){ if(isJaVoice(vs[i])) ja.push(vs[i]); }
+  if(!ja.length) return {voice:null, pitch:0.65, blocked:false}; // no list yet / no Japanese voice named: read with the lang default, pitched down
+  var males=ja.filter(function(v){ return voiceGender(v)==='male'; });
+  if(males.length) return {voice:males[0], pitch:0.85, blocked:false};
+  var unknown=ja.filter(function(v){ return voiceGender(v)==='unknown'; });
+  if(unknown.length) return {voice:unknown[0], pitch:0.6, blocked:false};
+  return {voice:null, pitch:0.6, blocked:true}; // female voices only — never use them
+}
+function speakJa(text, kind){ // kind: 'broadcast' | 'report'
+  if(kind==='broadcast'&&!TTS.broadcast) return;
+  if(kind==='report'&&!TTS.report) return;
+  if(!text) return;
+  try{
+    if(!('speechSynthesis' in window)||typeof window.SpeechSynthesisUtterance==='undefined') return;
+    var sel=selectMaleJaVoice();
+    if(sel.blocked) return; // male voice only: female-only environments stay silent
+    var ss=window.speechSynthesis;
+    if(ss.speaking||ss.pending){
+      if(TTS._kind==='broadcast'&&kind==='report') return; // never talk over a broadcast
+      try{ ss.cancel(); }catch(e){}
+    }
+    var u=new window.SpeechSynthesisUtterance(kind==='broadcast'? bcSpeechText(text) : text);
+    u.lang='ja-JP'; u.rate= kind==='report'? 1.02 : 0.95; u.pitch=sel.pitch; u.volume=1.0;
+    if(sel.voice) u.voice=sel.voice;
+    TTS._kind=kind;
+    u.onend=function(){ if(TTS._kind===kind) TTS._kind=null; };
+    u.onerror=function(){ if(TTS._kind===kind) TTS._kind=null; };
+    ss.speak(u);
+  }catch(e){ /* speech unavailable — the game itself is unaffected */ }
+}
+function numJa(n){ // Japanese reading of a small integer (for the echelon number)
+  var ones=['','いち','に','さん','よん','ご','ろく','なな','はち','きゅう'];
+  if(n===0) return 'れい';
+  if(n<10) return ones[n];
+  if(n<20) return 'じゅう'+ones[n-10];
+  if(n<100){ var t=Math.floor(n/10), r=n%10; return ones[t]+'じゅう'+(r?ones[r]:''); }
+  return String(n);
+}
+function bcSpeechText(text){ // the text handed to the speech synthesiser.
+  // The screen and the 放送記録 keep the kanji wording exactly as written;
+  // only the spoken copy spells out the reading the user confirmed —
+  // 梯団 is read ていだん, so 第〇梯団 becomes だい〇ていだん (the echelon
+  // number itself is also written out in kana, so the voice cannot read
+  // it as separate digits or pick a wrong kanji reading).
+  if(!text) return text;
+  var s=String(text);
+  s=s.replace(/第(\d+)梯団/g,function(_,d){ return 'だい'+numJa(parseInt(d,10))+'ていだん'; });
+  s=s.replace(/第([一二三四五六七八九])梯団/g,function(_,k){
+    return 'だい'+({'一':'いち','二':'に','三':'さん','四':'よん','五':'ご','六':'ろく','七':'なな','八':'はち','九':'きゅう'})[k]+'ていだん';
+  });
+  s=s.replace(/梯団/g,'ていだん');
+  return s;
+}
+function speakBroadcast(text){ // reads the on-screen manuscript text aloud
+  // (same wording; only the 梯団 reading is spelled out for the voice —
+  // see bcSpeechText). Male voice only, and silent when the 放送読み上げ
+  // switch is off — both enforced inside speakJa.
+  speakJa(text,'broadcast');
+}
+// ---- Short report speech: an incoming enemy report compressed to its
+// key points only, in the form the staff officer asked for —
+// 「千葉、敵、大型、3000」 (place, enemy, large/small, altitude).
+// Unknown items are simply left out (never invented): a radar contact
+// has no size, a boat contact has no altitude, a sound-only post report
+// becomes 「千葉、敵、爆音 大」. The Ko fence, which knows nothing but
+// the fact of a crossing, becomes 「警戒線、敵機、通過」.
+function reportPlaceShort(rep,e,bi){
+  if(rep.type==='post') return rep.name.replace('監視哨','');
+  if(rep.type==='radar') return rep.name.replace('電探基地','');
+  if(rep.type==='boat'){
+    var bt=BOATS.filter(function(b){return b.id===rep.boatId})[0];
+    if(bt){ var m=bt.name.match(/（(.+)）/); if(m) return m[1]; }
+    return '沖合';
+  }
+  if(rep.type==='ko') return '警戒線';
+  return bi? String(bi.place||'').replace('付近','') : '';
+}
+function reportSpeechText(rep,e,bi){
+  if(rep.type==='ko') return '警戒線、敵機、通過';
+  var place=reportPlaceShort(rep,e,bi);
+  if(rep.soundOnly||(bi&&bi.sound)) return place+'、敵、爆音'+((bi&&bi.sound)||(rep.sound||''));
+  var parts=[place,'敵'];
+  var sz=null;
+  if(e.small) sz='小型';
+  else if(rep.type==='post'||rep.type==='boat') sz='大型'; // posts and boats can tell the type; radar cannot, so it says nothing about size
+  if(sz) parts.push(sz);
+  var alt=null, it=e.intel;
+  if(rep.type==='radar'&&it.radarAlt!=null) alt=it.radarAlt;
+  else if(it.alt!=null) alt=it.alt;
+  if(alt!=null) parts.push(String(Math.round(alt/100)*100));
+  return parts.join('、');
+}
+function speakReportShort(rep,e,bi){
+  if(!TTS.report||!rep||!e) return; // 情報読み上げが切なら一切読まない
+  var text=reportSpeechText(rep,e,bi);
+  if(!text) return;
+  var now=Date.now();
+  // Throttle: at the fast paces several reports can land in the same
+  // real second — never chain them back to back, and never repeat the
+  // identical call for the same formation within half a real minute
+  // (the same post reporting the same altitude again adds nothing).
+  if(now-TTS._lastReportAt<3500) return;
+  var key=e.id+'|'+text;
+  if(TTS._lastReportKey[e.id]===key&&now-(TTS._lastReportKeyAt[e.id]||0)<30000) return;
+  TTS._lastReportKey[e.id]=key; TTS._lastReportKeyAt[e.id]=now; TTS._lastReportAt=now;
+  speakJa(text,'report');
+}
+function stopBroadcastSpeech(){
+  try{ if('speechSynthesis' in window) window.speechSynthesis.cancel(); }catch(e){}
+  TTS._kind=null;
+}
+function stopAllSpeech(){ stopBroadcastSpeech(); }
+try{ // some browsers fill the voice list asynchronously — warm it up early
+  if('speechSynthesis' in window){ bcVoices(); window.speechSynthesis.onvoiceschanged=function(){ bcVoices(); }; }
+}catch(e){}
 function sndWireless(){ for(var i=0;i<4;i++) noiseBurst(0.05,0.10,i*0.13,2600); } // picket-boat wireless, broken static
 function startAmbient(){ // operations-room bustle, strengthened: a low room murmur,
   // an indistinct voice-band chatter layer that swells and ebbs like staff talking
@@ -1621,13 +1795,30 @@ function renderRoom(){
   if(G&&G.broadcasts.length){ var lb=G.broadcasts[G.broadcasts.length-1]; bs.textContent+=' ／ 最終放送 '+lb.t+'分時点'; }
 }
 // ---- Broadcast room: manuscript by runner, timing chosen by the staff officer ----
+// The one broadcast text, in the period form of the real 東部軍管区情報：
+// 「東部軍管区情報。敵の第〇梯団は〇〇方面に向かいつつあり。…警戒を要す。」
+// This single string is what the manuscript preview shows, what the log
+// prints, what the 放送記録 keeps, and what the speech synthesis reads
+// aloud — the wording never differs between screen and voice. Numbers
+// and the altitude are spelled so a Japanese voice reads them naturally
+// (メートル written out, the count as 〜ないし〜); when the intelligence
+// is still rough (err>40) the copy honestly says 機数・高度は未だ判明せず.
+function bcText(m){
+  var dname=DISTRICTS.filter(function(d){return d.id===m.district})[0].name;
+  var head='東部軍管区情報。敵の'+m.label+'は'+dname+'方面に向かいつつあり。';
+  if(m.err>40) return head+'機数・高度は未だ判明せず。警戒を要す。';
+  var mid='';
+  if(m.countLo!=null) mid+='機数'+m.countLo+'ないし'+m.countHi+'機。';
+  if(m.alt!=null) mid+='高度およそ'+m.alt+'メートル'+(m.altErr!=null? '（前後'+m.altErr+'メートル）':'')+'。';
+  return head+mid+'警戒を要す。';
+}
 function renderBroadcast(){
   var box=$('bcBox'); if(!box) return; box.innerHTML='';
   var st=document.createElement('div'); st.className='bcstat';
   var det=G? G.enemies.filter(function(e){return e.detected&&!e.bombed&&!e.retreating}) : [];
   if(!G||!G.running) st.innerHTML='<b>放送室</b>：作戦開始後に使用可。';
   else if(G.manuscript&&!G.manuscript.ready) st.innerHTML='<b>原稿は伝令が運搬中</b> ― あと約 <span class="ready">'+Math.max(0,G.manuscript.readyAt-G.t)+'分</span>。';
-  else if(G.manuscript&&G.manuscript.ready) st.innerHTML='<b>原稿到着 ― 放送可能。</b> 対象：'+G.manuscript.label+' → '+DISTRICTS.filter(function(d){return d.id===G.manuscript.district})[0].name+'方面（精度 '+(G.manuscript.err>40?'低':G.manuscript.err>16?'中':'高')+'）。流す時機は貴官の判断。';
+  else if(G.manuscript&&G.manuscript.ready) st.innerHTML='<b>原稿到着 ― 放送可能。</b> 流す時機は貴官の判断。（精度 '+(G.manuscript.err>40?'低':G.manuscript.err>16?'中':'高')+'）<br>原稿：<b>「'+bcText(G.manuscript)+'」</b>';
   else if(det.length) st.innerHTML='<b>原稿なし</b> ― 探知した編隊 '+det.length+'件。原稿を送れる。';
   else st.innerHTML='<b>原稿なし</b> ― 報告を待て。';
   box.appendChild(st);
@@ -1639,10 +1830,29 @@ function renderBroadcast(){
   b2.disabled=!G||!G.running||!G.manuscript||!G.manuscript.ready;
   b2.onclick=function(){ doBroadcast(); };
   row.appendChild(b1); row.appendChild(b2); box.appendChild(row);
+  // ---- 音声読み上げ設定： the two readings are switched SEPARATELY here,
+  // in the 放送 tab, under one clear heading. Off means that reading is
+  // never spoken at all (and any speech in progress is cancelled). Both
+  // readings are male-voice only (see selectMaleJaVoice). ----
+  var vhead=document.createElement('div'); vhead.className='bcstat'; vhead.style.marginTop='8px';
+  vhead.innerHTML='<b>音声読み上げ設定（男性声限定）</b><br>声は端末の日本語音声から男性声と判別できるものを優先し、女性声は使いません。男性声と判別できない場合は音程を下げて読み、女性声しかない環境では読み上げません。切にした読み上げは一切行いません。';
+  box.appendChild(vhead);
+  var row2=document.createElement('div'); row2.className='row flex'; row2.style.marginTop='6px';
+  var bBc=document.createElement('button'); bBc.className='btn small'+(TTS.broadcast?' active':''); bBc.textContent='放送読み上げ（東部軍管区情報）：'+(TTS.broadcast?'入':'切');
+  bBc.title='「東部軍管区情報」を放送したとき、原稿を男性声で読み上げる。切のときは放送しても一切読み上げない';
+  bBc.onclick=function(){ TTS.broadcast=!TTS.broadcast; if(!TTS.broadcast) stopAllSpeech(); renderBroadcast(); };
+  var bRep=document.createElement('button'); bRep.className='btn small'+(TTS.report?' active':''); bRep.textContent='情報読み上げ（入る報告の要点）：'+(TTS.report?'入':'切');
+  bRep.title='監視哨・電探・監視艇の報告が入るたび、要点だけを短く男性声で読み上げる（例：「千葉、敵、大型、3000」）。切のときは報告が入っても一切読み上げない';
+  bRep.onclick=function(){ TTS.report=!TTS.report; if(!TTS.report) stopAllSpeech(); renderBroadcast(); };
+  row2.appendChild(bBc); row2.appendChild(bRep); box.appendChild(row2);
+  var vnote=document.createElement('p'); vnote.className='hint';
+  vnote.textContent='情報読み上げは敵報告の要点のみ（場所・敵・大型／小型・高度、分からない項目は省く）。放送読み上げと情報読み上げは別々に切り替えられます。';
+  box.appendChild(vnote);
   if(G&&G.broadcasts.length){
     var h=document.createElement('div'); h.className='bchist';
     h.innerHTML='<b style="color:var(--paper)">放送記録</b><br>'+G.broadcasts.map(function(bc){
-      return '・開始後'+bc.t+'分 ― '+bc.label+'／'+DISTRICTS.filter(function(d){return d.id===bc.district})[0].name+'方面（情報精度 '+(bc.err>40?'低':bc.err>16?'中':'高')+'）'+(bc.false?' ― <span style="color:#e08a80">同地区への来襲なし（空振り）</span>':'');
+      var txt=bc.text||('東部軍管区情報。敵の'+bc.label+'は'+DISTRICTS.filter(function(d){return d.id===bc.district})[0].name+'方面に向かいつつあり。警戒を要す。');
+      return '・開始後'+bc.t+'分 ― 「'+txt+'」（情報精度 '+(bc.err>40?'低':bc.err>16?'中':'高')+'）'+(bc.false?' ― <span style="color:#e08a80">同地区への来襲なし（空振り）</span>':'');
     }).join('<br>');
     box.appendChild(h);
   }
@@ -1659,20 +1869,24 @@ function sendManuscript(){
 }
 function doBroadcast(){
   var m=G.manuscript; if(!m||!m.ready) return;
-  var dname=DISTRICTS.filter(function(d){return d.id===m.district})[0].name;
   var threat=districtThreat(m.district);
-  var bc={t:G.t, district:m.district, label:m.label, err:m.err, false:!threat};
+  // One text for everything: manuscript preview, log, 放送記録 and the
+  // spoken reading all use bcText(m) (the voice gets the same wording,
+  // with 梯団 spelled ていだん for reading — see bcSpeechText), in the period form
+  // 「東部軍管区情報。敵の第〇梯団は〇〇方面に向かいつつあり。警戒を要す。」
+  var text=bcText(m);
+  var bc={t:G.t, district:m.district, label:m.label, err:m.err, false:!threat, text:text};
   G.broadcasts.push(bc); G.manuscript=null;
   if(!threat) G.falseBroadcasts++;
-  sndRadio();
-  // The broadcast copy itself is period bungo （文語体・カタカナ交じり), as
-  // the real 東部軍管区情報 went out over NHK: terse and imperative —
-  // ニ接近シツツアリ、警戒ヲ要ス、注意スベシ. Kept short and plain enough
-  // to follow at a glance; only the on-air text changes style, the room's
-  // own log framing around it stays as it was.
-  var body= m.err>40? '「敵大編隊、'+dname+'方面ニ接近シツツアリ。機数・高度ハ未ダ判明セズ。各地、警戒ヲ要ス」 ― 概略の第一報である'
-    : '「敵編隊'+(m.countLo!=null? m.countLo+'〜'+m.countHi+'機':'')+'、'+dname+'方面ニ接近シツツアリ'+(m.alt!=null? '、高度 '+fmtAltErr(m.alt,m.altErr):'')+'。住民ハ避難ノ準備ヲ整エ、続報ニ注意スベシ」';
-  log('<span class="src-tag">放送室</span>日本放送協会 <b>「東部軍管区情報」</b> 放送開始 ― '+body+(threat?'':' ― ただし同地区へ接近中の敵編隊は確認されず、空振りの恐れ。'), threat?'warn':'bad');
+  // Broadcast cue: the long ブーーーッ buzzer, pitched higher than the
+  // room buzzer. The spoken reading starts only after the buzzer has
+  // finished (plus a breath), so buzzer and voice never overlap; with
+  // the room sound off, or where speech synthesis is unavailable, the
+  // broadcast proceeds exactly as before, just without the voice.
+  initAudio();
+  var buzzSec=(SND.ctx&&SND.enabled)? sndBroadcastBuzzer(1.8) : 0;
+  setTimeout(function(){ speakBroadcast(text); }, buzzSec>0? buzzSec*1000+300 : 350);
+  log('<span class="src-tag">放送室</span>日本放送協会 <b>東部軍管区情報</b> 放送開始 ― 「'+text+'」'+(threat?'':' ― ただし同地区へ接近中の敵編隊は確認されず、空振りの恐れ。'), threat?'warn':'bad');
   renderBroadcast(); renderRoom();
 }
 
@@ -2150,6 +2364,10 @@ function applyReport(rep){
   if(bi){ G.boardInfo[bi.key]=bi; G.lampLit[bi.key]=G.t+8; if(!G.lampKind) G.lampKind={}; G.lampKind[bi.key]='enemy';
     var cb=CELLBOX[bi.key]; if(cb){ cb.classList.remove('flash'); void cb.offsetWidth; cb.classList.add('flash'); }
     if(window.__mNotify) window.__mNotify(bi, rep); }
+  // incoming information, read aloud in short form only — the key
+  // points (place / enemy / size / altitude), male voice only, and
+  // only while the 情報読み上げ switch (放送 tab) is on
+  speakReportShort(rep,e,bi);
   renderBoardData();
   // 情報標示盤 clatters only when what it shows actually changes
   var bk=(it.countLo||'-')+'/'+(it.countHi||'-')+'/'+(it.alt||'-')+'/'+rep.type;
