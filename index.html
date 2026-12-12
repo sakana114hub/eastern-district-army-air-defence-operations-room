@@ -610,20 +610,20 @@ var REFTOWNS=[['鎌倉',139.55,35.319]];
 // target city belongs to its own prefecture (Yokosuka to 横須賀地区);
 // see relevantDistricts().
 var DISTRICTS=[
- {id:'ibaraki', name:'茨城県', cities:'水戸・日立・土浦・鹿島方面'},
- {id:'tochigi', name:'栃木県', cities:'宇都宮・足利方面'},
- {id:'gunma', name:'群馬県', cities:'前橋・高崎方面'},
- {id:'saitama', name:'埼玉県', cities:'大宮・川越・熊谷方面'},
- {id:'chiba', name:'千葉県', cities:'千葉・房総方面'},
- {id:'tokyo', name:'東京都', cities:'東京・武蔵野・八王子方面'},
- {id:'kanagawa', name:'神奈川県', cities:'横浜・川崎・相模原方面'},
- {id:'niigata', name:'新潟県', cities:'新潟・長岡方面'},
- {id:'yamanashi', name:'山梨県', cities:'甲府方面'},
- {id:'nagano', name:'長野県', cities:'長野・松本方面'},
- {id:'kanto', name:'関東地区', cities:'関東一円（各都府県にまたがる広域）'},
+ {id:'ibaraki', name:'茨城', cities:'水戸・日立・土浦・鹿島方面'},
+ {id:'tochigi', name:'栃木', cities:'宇都宮・足利方面'},
+ {id:'gunma', name:'群馬', cities:'前橋・高崎方面'},
+ {id:'saitama', name:'埼玉', cities:'大宮・川越・熊谷方面'},
+ {id:'chiba', name:'千葉', cities:'千葉・房総方面'},
+ {id:'tokyo', name:'東京', cities:'東京・武蔵野・八王子方面'},
+ {id:'kanagawa', name:'神奈川', cities:'横浜・川崎・相模原方面'},
+ {id:'niigata', name:'新潟', cities:'新潟・長岡方面'},
+ {id:'yamanashi', name:'山梨', cities:'甲府方面'},
+ {id:'nagano', name:'長野', cities:'長野・松本方面'},
+ {id:'kanto', name:'関東地区', cities:'関東一円（広域）'},
  {id:'keihin', name:'京浜地区', cities:'東京・川崎・横浜（東京湾岸の工業地帯）'},
  {id:'yokosuka', name:'横須賀地区', cities:'横須賀・三浦半島（海軍工廠・軍港）'},
- {id:'kosun', name:'甲駿地区', cities:'甲府・富士・沼津方面（山梨県と静岡県東部）'},
+ {id:'kosun', name:'甲駿地区', cities:'甲府・富士・沼津方面（山梨と静岡東部）'},
  {id:'shizuoka', name:'静岡地区', cities:'静岡・清水・駿河湾沿岸（南方からの侵入経路）'},
 ];
 function relevantDistricts(city){
@@ -1485,6 +1485,32 @@ function speakEvent(text){
   TTS._lastEventKey=text; TTS._lastEventKeyAt=now; TTS._lastEventAt=now;
   speakJa(text,'report');
 }
+// ---- Alert speech: issuing 警戒警報 / 空襲警報 is also read aloud, in
+// the announcement form 「千葉地区、千葉地区、空襲警報発令。」 — the
+// district named twice, then the alert. District names carry no 県／都
+// suffix anywhere (alert tab, 東部軍管区情報, and this reading alike):
+// a prefecture district is spoken with 地区 appended (千葉→千葉地区),
+// a district already named 〜地区 keeps its name as-is (京浜地区).
+// Spoken as 'report' kind so it never talks over a 東部軍管区情報
+// broadcast, and NOT passed through speakEvent's throttle: an alert is
+// a deliberate order, and every issuance is announced. Cancellation is
+// not read aloud. Silent when the unified 読み上げ switch is off.
+function alertSpeechText(dist, level){
+  var d=DISTRICTS.filter(function(x){return x.id===dist})[0];
+  if(!d) return '';
+  var base=String(d.name).replace(/県$/,'').replace(/都$/,'');
+  var phrase=/地区$/.test(base)? base : base+'地区';
+  var alertName= level===2? '空襲警報' : '警戒警報';
+  return phrase+'、'+phrase+'、'+alertName+'発令。';
+}
+function speakAlert(dist, level){
+  if(!TTS.on) return;
+  if(level!==1&&level!==2) return;
+  var text=alertSpeechText(dist, level);
+  if(!text) return;
+  primeSpeech(); // inside the tap on the alert button, so the reading is allowed to speak
+  speakJa(text,'report');
+}
 function stopBroadcastSpeech(){
   TTS._pendingSpeak=null;
   try{ if('speechSynthesis' in window) window.speechSynthesis.cancel(); }catch(e){}
@@ -1570,9 +1596,9 @@ function renderAlerts(){
 function issueAlarm(dist, level){
   var a=G.alerts[dist]||(G.alerts[dist]={level:0,level1At:null,level2At:null});
   var dname=DISTRICTS.filter(function(d){return d.id===dist})[0].name;
-  if(level===1){ a.level=1; a.level1At=G.t; sndSiren(1); log(dname+'に <b>警戒警報</b> 発令。サイレンが「ウー」と一巡鳴り、発令板に緑燈が点る。灯火管制開始、避難準備。','warn'); }
+  if(level===1){ a.level=1; a.level1At=G.t; sndSiren(1); speakAlert(dist,1); log(dname+'に <b>警戒警報</b> 発令。サイレンが「ウー」と一巡鳴り、発令板に緑燈が点る。灯火管制開始、避難準備。','warn'); }
   if(level===2){
-    a.level=2; a.level2At=G.t; sndSiren(2);
+    a.level=2; a.level2At=G.t; sndSiren(2); speakAlert(dist,2);
     // check if any enemy actually heading to this area; else false alarm cost.
     // 関東地区 counts for any target; 横須賀 also counts for 神奈川県 and vice versa;
     // 京浜地区 counts for 東京・川崎・横浜 (see relevantDistricts).
@@ -1991,8 +2017,8 @@ function drawMap(){
   ctx.fillText('南方洋上 ― 八丈島方面（乙情報盤に表示）',470,592);
   ctx.fillText('八丈島（別枠・南方約290km）',HACHIJO_INSET.x-6,HACHIJO_INSET.y+HACHIJO_INSET.h+13);
   ctx.fillStyle='rgba(216,210,184,0.40)'; ctx.font='12px serif';
-  ctx.fillText('茨城県',426,44); ctx.fillText('栃木県',326,72); ctx.fillText('群馬県',172,112); ctx.fillText('埼玉県',234,222);
-  ctx.fillText('千葉県',426,222); ctx.fillText('神奈川県',172,352); ctx.fillText('山梨県',44,282); ctx.fillText('静岡県',8,430); ctx.fillText('長野県方面',4,132);
+  ctx.fillText('茨城',426,44); ctx.fillText('栃木',326,72); ctx.fillText('群馬',172,112); ctx.fillText('埼玉',234,222);
+  ctx.fillText('千葉',426,222); ctx.fillText('神奈川',172,352); ctx.fillText('山梨',44,282); ctx.fillText('静岡',8,430); ctx.fillText('長野方面',4,132);
   ctx.font='10px sans-serif'; ctx.fillStyle='rgba(216,210,184,0.55)';
   [138,139,140,141,142,143].forEach(function(lon){ var a=LL(lon,34.1); ctx.fillText('東経'+lon+'°',a[0]-16,H-6); });
   [35,36,37].forEach(function(lat){ var a=LL(137.95,lat); ctx.fillText('北緯'+lat+'°',6,a[1]-4); });
