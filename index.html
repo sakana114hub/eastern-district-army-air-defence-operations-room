@@ -314,6 +314,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
   <button class="btn small" id="mPauseBtn" style="display:none">一時停止</button>
   <select id="mPaceSel" style="display:none" title="時間進行の切替 ― 実時間基準の倍率。プレイ中もいつでも変更できる。現在の選択がここに表示される" aria-label="時間進行の切替"><option value="realtime">×1（実時間）</option><option value="x1">×24</option><option value="x2">×48</option><option value="x3">×72</option><option value="x4">×96</option></select>
   <button class="btn small" id="sndBtn" title="作戦室の音響（豆ランプ・情報標示盤・ブザー・電話・喧騒）の入／切">音響：入</button>
+  <button class="btn small" id="voiceBtn" title="音声読み上げ（軍管区情報・入ってくる報告すべて）の入／切">読み上げ：入</button>
   <div class="clockbox"><div class="t" id="clock">--:--</div><div class="d" id="dateline">昭和20年　作戦開始前</div></div>
 </header>
 
@@ -337,14 +338,8 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
     <span class="flex"><button class="btn small mopt active" data-group="size" data-val="large">大型</button><button class="btn small mopt" data-group="size" data-val="small">小型</button><button class="btn small mopt" data-group="size" data-val="mixed">混合</button></span>
     <span class="sb-label" style="font-size:12px">機数</span>
     <span class="flex"><button class="btn small mopt active" data-group="scale" data-val="large">大編隊</button><button class="btn small mopt" data-group="scale" data-val="medium">中編隊</button><button class="btn small mopt" data-group="scale" data-val="small">小編隊</button></span>
-    <span class="sb-label" style="font-size:12px">悪天候で電探停止</span>
-    <span class="flex"><button class="btn small mopt active" data-group="evRadar" data-val="on">オン</button><button class="btn small mopt" data-group="evRadar" data-val="off">オフ</button></span>
-    <span class="sb-label" style="font-size:12px">変則航路</span>
-    <span class="flex"><button class="btn small mopt active" data-group="evIrregular" data-val="on">オン</button><button class="btn small mopt" data-group="evIrregular" data-val="off">オフ</button></span>
-    <span class="sb-label" style="font-size:12px">特殊な飛行パターン</span>
-    <span class="flex"><button class="btn small mopt active" data-group="evPatterns" data-val="on">オン</button><button class="btn small mopt" data-group="evPatterns" data-val="off">オフ</button></span>
-    <span class="sb-label" style="font-size:12px">内陸を回る帰投</span>
-    <span class="flex"><button class="btn small mopt active" data-group="evReturn" data-val="on">オン</button><button class="btn small mopt" data-group="evReturn" data-val="off">オフ</button></span>
+    <span class="sb-label" style="font-size:12px">変則イベント</span>
+    <span class="flex"><button class="btn small mopt active" data-group="events" data-val="on">オン</button><button class="btn small mopt" data-group="events" data-val="off">オフ</button></span>
   </div>
   <div class="sb-group">
     <button class="btn red" id="startBtn">作戦開始</button>
@@ -358,7 +353,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
     <button class="btn small tmode" data-tmode="x3" title="×72 ― ゲーム内1分が現実の約0.83秒で進む">×72</button>
     <button class="btn small tmode" data-tmode="x4" title="×96 ― ゲーム内1分が現実の約0.63秒で進む">×96</button>
   </div>
-  <p class="sb-status"><span id="phaseLabel">難易度を選んで「作戦開始」。</span>　<span id="condLine"></span>　<span id="timeModeNote">現在の時間進行：×24（ゲーム内1分＝現実の2.5秒）― プレイ中もいつでも切替可</span></p>
+  <p class="sb-status"><span id="phaseLabel">難易度を選んで「作戦開始」。</span>　<span id="condLine"></span>　<span id="timeModeNote">現在の時間進行：×24（ゲーム内1分＝現実の2.5秒）</span></p>
 </div>
 
 <!-- ===== Mobile flow: title → how to play → difficulty → start (phones only) ===== -->
@@ -400,14 +395,8 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
         <div class="flex"><button class="btn mopt active" data-group="size" data-val="large">大型機</button><button class="btn mopt" data-group="size" data-val="small">小型機</button><button class="btn mopt" data-group="size" data-val="mixed">混合</button></div>
         <p class="note" style="margin:10px 0 4px">機数（編隊規模）</p>
         <div class="flex"><button class="btn mopt active" data-group="scale" data-val="large">大編隊</button><button class="btn mopt" data-group="scale" data-val="medium">中編隊</button><button class="btn mopt" data-group="scale" data-val="small">小編隊</button></div>
-        <p class="note" style="margin:10px 0 4px">悪天候で電探（甲・乙）停止</p>
-        <div class="flex"><button class="btn mopt active" data-group="evRadar" data-val="on">オン</button><button class="btn mopt" data-group="evRadar" data-val="off">オフ</button></div>
-        <p class="note" style="margin:10px 0 4px">変則航路</p>
-        <div class="flex"><button class="btn mopt active" data-group="evIrregular" data-val="on">オン</button><button class="btn mopt" data-group="evIrregular" data-val="off">オフ</button></div>
-        <p class="note" style="margin:10px 0 4px">特殊な飛行パターン（旋回・富士山経由・艦載機）</p>
-        <div class="flex"><button class="btn mopt active" data-group="evPatterns" data-val="on">オン</button><button class="btn mopt" data-group="evPatterns" data-val="off">オフ</button></div>
-        <p class="note" style="margin:10px 0 4px">内陸を回る帰投</p>
-        <div class="flex"><button class="btn mopt active" data-group="evReturn" data-val="on">オン</button><button class="btn mopt" data-group="evReturn" data-val="off">オフ</button></div>
+        <p class="note" style="margin:10px 0 4px">変則イベント</p>
+        <div class="flex"><button class="btn mopt active" data-group="events" data-val="on">オン</button><button class="btn mopt" data-group="events" data-val="off">オフ</button></div>
       </div>
       <button class="m-bigbtn" data-mnext="3">決定 ― 最終確認へ</button>
       <button class="m-ghostbtn" data-mnext="1">戻る</button>
@@ -416,9 +405,9 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
     <section class="m-step" data-step="3">
       <h3>作 戦 開 始</h3>
       <p class="note" style="text-align:center;font-size:14.5px;line-height:2">想定：<b id="mScenName" style="color:var(--paper)">昼間・晴天（標準）</b><br><span id="mScenCond">晴天　視界 30km／敵高度 約6000m</span><br>報告を待ち、判断せよ。</p>
-      <p class="note" style="margin:10px 0 4px;text-align:center">時間進行（開始後も上部バーで切替可）</p>
+      <p class="note" style="margin:10px 0 4px;text-align:center">時間進行</p>
       <div class="flex" style="justify-content:center"><button class="btn tmode" data-tmode="realtime">×1（実時間）</button><button class="btn tmode active" data-tmode="x1">×24</button><button class="btn tmode" data-tmode="x2">×48</button><button class="btn tmode" data-tmode="x3">×72</button><button class="btn tmode" data-tmode="x4">×96</button></div>
-      <p class="note" id="mTimeNote" style="text-align:center;margin-top:6px">現在：×24 ― ゲーム内1分＝現実の2.5秒。開始後も画面上部のバーで切り替えられる</p>
+      <p class="note" id="mTimeNote" style="text-align:center;margin-top:6px">現在：×24 ― ゲーム内1分＝現実の2.5秒</p>
       <button class="m-bigbtn" id="mStartBtn">作 戦 開 始</button>
       <button class="m-ghostbtn" data-mnext="2">難易度を選び直す</button>
       <div class="m-dots"><i></i><i></i><i></i><i class="on"></i></div>
@@ -456,17 +445,17 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
     <section class="tabpage active" id="l-ops">
       <h2>作戦命令</h2>
       <div class="brief" id="briefText">敵大型機が接近中。監視艇・電探・監視哨の報告は<strong>情報標示盤</strong>・<strong>甲情報盤</strong>・<strong>乙情報盤</strong>に上がり、進路は<strong>情報地図盤</strong>で読む。<strong>警報・迎撃・高射・放送</strong>を指揮せよ。<div class="sig">―― 東部軍管区司令部</div></div>
-      <p class="note">遊び方：①右「部隊」で発進 → ②情報地図盤をクリックし迎撃点（指示すると部隊カードと地図盤に「指示済」表示が残る） → ③高度を合わせる → ④「警報」「放送」の時機を決める。時間進行（×1＝実時間／×24／×48／×72／×96）は上部バーでプレイ中もいつでも切り替えられる。作戦は投弾が終わってもすぐには終わらない ― 全編隊が帰投して盤外へ去るまで続く。帰投中と思われた編隊が、途中で進路を変えて別の都市へ残りの爆弾を落とすこともある。監視哨の帰投追跡報告を最後まで見落とすな。</p>
+      <p class="note">遊び方：①右「部隊」で発進 → ②情報地図盤をクリックし迎撃点 → ③高度を合わせる → ④「警報」「放送」の時機を決める。作戦は全編隊が帰投して盤外へ去るまで続く。</p>
     </section>
     <section class="tabpage" id="l-alert">
       <h2>警報発令 ― 地区別</h2>
       <div class="alertlamps" id="alertLamps"></div>
       <div id="alertBox"></div>
-      <p class="hint">発令地域は関東甲信越の各都府県（茨城県・栃木県・群馬県・埼玉県・千葉県・東京都・神奈川県・新潟県・山梨県・長野県）と、関東地区・京浜地区・横須賀地区・甲駿地区・静岡地区の全15地域。関東地区は広域で、どの目標への警報としても扱われる。京浜地区は東京・川崎・横浜の目標に効く。横須賀の目標には横須賀地区（神奈川県でも可）が効く。静岡地区・甲駿地区は南方からの侵入経路にあたり、ゲーム内に投弾目標はない（接近警報用）。目安：到達25〜35分前。空襲警報の間は管内の工場が止まるため、発令が早い／長いほど「生産停滞」として最終評価で減点される。遅すぎれば避難が間に合わない。梯団が過ぎたら早めに解除せよ。</p>
+      <p class="hint">目安：到達25〜35分前。空襲警報の間は管内の工場が止まるため、発令が早い／長いほど「生産停滞」として最終評価で減点される。遅すぎれば避難が間に合わない。梯団が過ぎたら早めに解除せよ。</p>
     </section>
     <section class="tabpage" id="l-radio">
       <h2>放送室 ― 日本放送協会</h2>
-      <p class="note">原稿の到着まで約2分。その後の新報告は含まれない。放送すると原稿がそのまま音声で読み上げられる（ブザーの後に読み始める）。入ってくる報告も、要点だけ短く読み上げられる（例：「千葉、敵、大型、3000」）。どちらも男性声限定で、下の「音声読み上げ設定」で放送読み上げと情報読み上げを別々に入／切できる。切にした方は一切読み上げない。</p>
+      <p class="note">原稿の到着まで約2分。その後の新報告は含まれない。</p>
       <div id="bcRoomStat" class="bcstat">状態：待機中（原稿なし）</div>
       <div id="bcBox"></div>
       <p class="hint">早く流せば避難時間は増えるが概略に。警報との併用が有効。</p>
@@ -540,7 +529,6 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
     </section>
     <section class="tabpage" id="r-log">
       <h2>作戦記録</h2><div class="log" id="log"></div>
-      <p class="hint">音は「作戦開始」から。右上の「音響」で入／切。</p>
     </section>
   </aside>
 </div>
@@ -672,7 +660,7 @@ var SCENARIOS=[
 // A fourth "scenario" built from the player's own choices, with the same
 // parameter fields as the presets, so every system (posts, pickets, radar,
 // fighters, AA, bombing) reacts to it exactly as it reacts to a preset.
-var manualCfg={time:'day', weather:'clear', size:'large', scale:'large', evRadar:'on', evIrregular:'on', evPatterns:'on', evReturn:'on'};
+var manualCfg={time:'day', weather:'clear', size:'large', scale:'large', events:'on'};
 function buildManualScenario(){
   var night=manualCfg.time==='night', wx=manualCfg.weather, size=manualCfg.size, scale=manualCfg.scale;
   var postRange=night?17:62, picketRange=night?60:105, radarErr=1.0,
@@ -691,7 +679,7 @@ function buildManualScenario(){
     weather:wxTxt, enemyAlt:enemyAlt, detectRange:detectRange, reportErr:reportErr,
     fighterEff:fighterEff, aaEff:aaEff, bomberAcc:bomberAcc,
     postRange:postRange, picketRange:picketRange, radarErr:radarErr, postAltErr:postAltErr, postCountErr:postCountErr,
-    badWx: wx==='bad', manualSize:size, radarOutage: manualCfg.evRadar!=='off', airLimit: wx==='bad'?2 : wx==='cloudy'?3 : 4,
+    badWx: wx==='bad', manualSize:size, eventsOn: manualCfg.events!=='off', radarOutage: manualCfg.events!=='off', airLimit: wx==='bad'?2 : wx==='cloudy'?3 : 4,
     desc:'自分で選んだ条件。' };
 }
 var MANUAL_SCEN=buildManualScenario();
@@ -921,12 +909,13 @@ function buildWaves(scIdx){
   // bad-weather scenario (scIdx 2) may a wave exceptionally enter from the
   // eastern Pacific or first be met north of the island line.
   var badWx = !!(getScenario(scIdx)&&getScenario(scIdx).badWx);
-  // Manual-mode event toggles （発生の有無）: presets (scIdx 0–2) always run
-  // with every event ON, exactly as before; only the manual scenario reads
-  // the player's switches.
-  var evIrregular = scIdx!==3 || manualCfg.evIrregular!=='off';
-  var evPatterns  = scIdx!==3 || manualCfg.evPatterns!=='off';
-  var evReturn    = scIdx!==3 || manualCfg.evReturn!=='off';
+  // Manual-mode unified event switch: presets (scIdx 0–2) always run with
+  // every event ON, exactly as before; only the manual scenario reads the
+  // single 「変則イベント」 switch (events) for all of them at once.
+  var evAll = scIdx!==3 || manualCfg.events!=='off';
+  var evIrregular = evAll;
+  var evPatterns  = evAll;
+  var evReturn    = evAll;
   // Large bombers concentrate: they are aimed at ONE main objective, and at
   // most ONE secondary objective — never scattered across every district at
   // once. The main objective is drawn from the weighted table (Tokyo is the
@@ -1280,29 +1269,35 @@ function droneUpdate(){
 function sndRadio(){ // studio cue: chime + a breath of static before the announcer
   tone(880,0.18,'sine',0.12,0); tone(1174,0.22,'sine',0.10,0.16); noiseBurst(0.35,0.05,0.4,1200);
 }
-// ============ Speech: TWO independent readings, both MALE VOICE ONLY ==
-// (1) Broadcast speech — the 東部軍管区情報 manuscript read aloud when the
-//     player broadcasts it (speakBroadcast).
-// (2) Report speech — each incoming enemy report read as a SHORT key-point
-//     call only, e.g. 「千葉、敵、大型、3000」: place, enemy, size and
-//     altitude, nothing else (speakReportShort, called from applyReport).
-// Each reading has its OWN on/off switch (TTS.broadcast / TTS.report),
-// both living together under 「音声読み上げ設定」 in the 放送 tab so the
-// settings are easy to find; OFF means that reading is never spoken at
-// all — both speak functions check their own flag first, and turning a
-// switch off also cancels any speech in progress.
-// MALE VOICE ONLY (both readings): a Japanese voice that can be told to
-// be male is preferred; a voice that can be told to be FEMALE is never
-// used. When no voice can be identified as male but a Japanese voice of
-// unknown gender exists, that voice is used with its pitch lowered so
-// it sounds masculine. When the ONLY Japanese voices available are
-// identifiable female voices, nothing is read aloud at all.
-// Everything is feature-detected and wrapped in try/catch: where speech
-// synthesis is unavailable (or blocked), the game simply proceeds
-// without a voice — no error, no change to anything else. ==
-var TTS={broadcast:true, report:true, _kind:null, _lastReportAt:0, _lastReportKey:{}, _lastReportKeyAt:{}};
+// ============ Speech: one unified reading toggle (TTS.on) ==
+// Covers both the 東部軍管区情報 broadcast (speakBroadcast) and incoming
+// reports (speakReportShort). The single 「読み上げ」 button sits next to
+// 「音響」 in the top bar; OFF cancels any speech in progress and nothing
+// is spoken at all. Everything is feature-detected and wrapped in
+// try/catch: where speech synthesis is unavailable the game proceeds
+// without a voice. ==
+var TTS={on:true, _kind:null, _lastReportAt:0, _lastReportKey:{}, _lastReportKeyAt:{}, _cachedVoices:[], _primed:false, _pendingSpeak:null};
 function bcVoices(){
-  try{ return (window.speechSynthesis&&window.speechSynthesis.getVoices())||[]; }catch(e){ return []; }
+  try{
+    var v=(window.speechSynthesis&&window.speechSynthesis.getVoices())||[];
+    if(v&&v.length){ TTS._cachedVoices=v; return v; }
+    return TTS._cachedVoices||[];
+  }catch(e){ return TTS._cachedVoices||[]; }
+}
+function primeSpeech(){ // call from a user tap: loads the voice list and
+  // unlocks speech on browsers that only allow it after a user gesture
+  try{
+    if(!('speechSynthesis' in window)) return;
+    var ss=window.speechSynthesis;
+    bcVoices();
+    try{ ss.resume(); }catch(e){}
+    if(!TTS._primed){
+      TTS._primed=true;
+      var u=new window.SpeechSynthesisUtterance(' ');
+      u.volume=0; u.lang='ja-JP';
+      ss.speak(u);
+    }
+  }catch(e){}
 }
 function isJaVoice(v){
   if(!v) return false;
@@ -1320,39 +1315,66 @@ function voiceGender(v){ // 'male' / 'female' / 'unknown', from the voice name /
   return 'unknown';
 }
 function selectMaleJaVoice(){
-  // Returns {voice, pitch, blocked}: a confirmed male voice at a natural
-  // low pitch; an unknown-gender Japanese voice at a lowered pitch (so
-  // it sounds masculine); blocked:true when only identifiable female
-  // Japanese voices exist — the caller must then stay silent.
+  // Male voices are preferred. When no voice can be identified as male,
+  // another Japanese voice is used with its pitch lowered — including when
+  // the only Japanese voices available are identifiable as female — so a
+  // device is never left silent just because of its voice list.
   var vs=bcVoices(), ja=[], i;
   for(i=0;i<vs.length;i++){ if(isJaVoice(vs[i])) ja.push(vs[i]); }
-  if(!ja.length) return {voice:null, pitch:0.65, blocked:false}; // no list yet / no Japanese voice named: read with the lang default, pitched down
+  if(!ja.length) return {voice:null, pitch:0.7}; // no Japanese voice named: lang default, pitched down
   var males=ja.filter(function(v){ return voiceGender(v)==='male'; });
-  if(males.length) return {voice:males[0], pitch:0.85, blocked:false};
+  if(males.length) return {voice:males[0], pitch:0.9};
   var unknown=ja.filter(function(v){ return voiceGender(v)==='unknown'; });
-  if(unknown.length) return {voice:unknown[0], pitch:0.6, blocked:false};
-  return {voice:null, pitch:0.6, blocked:true}; // female voices only — never use them
+  if(unknown.length) return {voice:unknown[0], pitch:0.6};
+  return {voice:ja[0], pitch:0.5}; // female-named voices only: use one, pitched well down
+}
+function speakJaNow(text, kind, waited){
+  var ss=window.speechSynthesis;
+  if(!bcVoices().length && !waited){
+    // The voice list often arrives late (voiceschanged). Wait briefly for
+    // it, then speak anyway with the lang default rather than dropping.
+    var done=false;
+    var finish=function(){ if(done) return; done=true; if(TTS.on) speakJaNow(text,kind,true); };
+    try{
+      if(ss.addEventListener){
+        var h=function(){ try{ ss.removeEventListener('voiceschanged',h); }catch(e){} finish(); };
+        ss.addEventListener('voiceschanged',h);
+      }
+    }catch(e){}
+    setTimeout(finish,700);
+    return;
+  }
+  var sel=selectMaleJaVoice();
+  var u=new window.SpeechSynthesisUtterance(kind==='broadcast'? bcSpeechText(text) : text);
+  u.lang='ja-JP'; u.rate= kind==='report'? 1.02 : 0.95; u.pitch=sel.pitch; u.volume=1.0;
+  if(sel.voice) u.voice=sel.voice;
+  TTS._kind=kind;
+  u.onend=function(){ if(TTS._kind===kind) TTS._kind=null; };
+  u.onerror=function(){ if(TTS._kind===kind) TTS._kind=null; };
+  try{ ss.resume(); }catch(e){}
+  ss.speak(u);
 }
 function speakJa(text, kind){ // kind: 'broadcast' | 'report'
-  if(kind==='broadcast'&&!TTS.broadcast) return;
-  if(kind==='report'&&!TTS.report) return;
+  if(!TTS.on) return;
   if(!text) return;
   try{
     if(!('speechSynthesis' in window)||typeof window.SpeechSynthesisUtterance==='undefined') return;
-    var sel=selectMaleJaVoice();
-    if(sel.blocked) return; // male voice only: female-only environments stay silent
     var ss=window.speechSynthesis;
+    try{ ss.resume(); }catch(e){} // a stuck-paused synthesiser stays silent otherwise
     if(ss.speaking||ss.pending){
       if(TTS._kind==='broadcast'&&kind==='report') return; // never talk over a broadcast
+      // speak() immediately after cancel() is dropped by some browsers —
+      // cancel first, then speak a beat later.
       try{ ss.cancel(); }catch(e){}
+      TTS._kind=null;
+      TTS._pendingSpeak={text:text, kind:kind};
+      setTimeout(function(){
+        var p=TTS._pendingSpeak; if(!p) return; TTS._pendingSpeak=null;
+        if(TTS.on) speakJaNow(p.text,p.kind,false);
+      },90);
+      return;
     }
-    var u=new window.SpeechSynthesisUtterance(kind==='broadcast'? bcSpeechText(text) : text);
-    u.lang='ja-JP'; u.rate= kind==='report'? 1.02 : 0.95; u.pitch=sel.pitch; u.volume=1.0;
-    if(sel.voice) u.voice=sel.voice;
-    TTS._kind=kind;
-    u.onend=function(){ if(TTS._kind===kind) TTS._kind=null; };
-    u.onerror=function(){ if(TTS._kind===kind) TTS._kind=null; };
-    ss.speak(u);
+    speakJaNow(text,kind,false);
   }catch(e){ /* speech unavailable — the game itself is unaffected */ }
 }
 function numJa(n){ // Japanese reading of a small integer (for the echelon number)
@@ -1380,8 +1402,7 @@ function bcSpeechText(text){ // the text handed to the speech synthesiser.
 }
 function speakBroadcast(text){ // reads the on-screen manuscript text aloud
   // (same wording; only the 梯団 reading is spelled out for the voice —
-  // see bcSpeechText). Male voice only, and silent when the 放送読み上げ
-  // switch is off — both enforced inside speakJa.
+  // see bcSpeechText). Silent when the unified 読み上げ switch is off.
   speakJa(text,'broadcast');
 }
 // ---- Short report speech: an incoming enemy report compressed to its
@@ -1418,7 +1439,7 @@ function reportSpeechText(rep,e,bi){
   return parts.join('、');
 }
 function speakReportShort(rep,e,bi){
-  if(!TTS.report||!rep||!e) return; // 情報読み上げが切なら一切読まない
+  if(!TTS.on||!rep||!e) return;
   var text=reportSpeechText(rep,e,bi);
   if(!text) return;
   var now=Date.now();
@@ -1433,12 +1454,17 @@ function speakReportShort(rep,e,bi){
   speakJa(text,'report');
 }
 function stopBroadcastSpeech(){
+  TTS._pendingSpeak=null;
   try{ if('speechSynthesis' in window) window.speechSynthesis.cancel(); }catch(e){}
   TTS._kind=null;
 }
 function stopAllSpeech(){ stopBroadcastSpeech(); }
-try{ // some browsers fill the voice list asynchronously — warm it up early
-  if('speechSynthesis' in window){ bcVoices(); window.speechSynthesis.onvoiceschanged=function(){ bcVoices(); }; }
+try{ // the voice list arrives asynchronously — cache it whenever it changes
+  if('speechSynthesis' in window){
+    bcVoices();
+    if(window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged',function(){ bcVoices(); });
+    else window.speechSynthesis.onvoiceschanged=function(){ bcVoices(); };
+  }
 }catch(e){}
 function sndWireless(){ for(var i=0;i<4;i++) noiseBurst(0.05,0.10,i*0.13,2600); } // picket-boat wireless, broken static
 function startAmbient(){ // operations-room bustle, strengthened: a low room murmur,
@@ -1483,6 +1509,11 @@ $('sndBtn').addEventListener('click',function(){
   if(SND.master) SND.master.gain.value=SND.enabled?0.9:0;
   this.textContent='音響：'+(SND.enabled?'入':'切');
   if(SND.enabled) sndLamp();
+});
+$('voiceBtn').addEventListener('click',function(){
+  TTS.on=!TTS.on;
+  if(!TTS.on) stopAllSpeech(); else primeSpeech();
+  this.textContent='読み上げ：'+(TTS.on?'入':'切');
 });
 
 // ============ Alerts UI ============
@@ -1830,24 +1861,6 @@ function renderBroadcast(){
   b2.disabled=!G||!G.running||!G.manuscript||!G.manuscript.ready;
   b2.onclick=function(){ doBroadcast(); };
   row.appendChild(b1); row.appendChild(b2); box.appendChild(row);
-  // ---- 音声読み上げ設定： the two readings are switched SEPARATELY here,
-  // in the 放送 tab, under one clear heading. Off means that reading is
-  // never spoken at all (and any speech in progress is cancelled). Both
-  // readings are male-voice only (see selectMaleJaVoice). ----
-  var vhead=document.createElement('div'); vhead.className='bcstat'; vhead.style.marginTop='8px';
-  vhead.innerHTML='<b>音声読み上げ設定（男性声限定）</b><br>声は端末の日本語音声から男性声と判別できるものを優先し、女性声は使いません。男性声と判別できない場合は音程を下げて読み、女性声しかない環境では読み上げません。切にした読み上げは一切行いません。';
-  box.appendChild(vhead);
-  var row2=document.createElement('div'); row2.className='row flex'; row2.style.marginTop='6px';
-  var bBc=document.createElement('button'); bBc.className='btn small'+(TTS.broadcast?' active':''); bBc.textContent='放送読み上げ（東部軍管区情報）：'+(TTS.broadcast?'入':'切');
-  bBc.title='「東部軍管区情報」を放送したとき、原稿を男性声で読み上げる。切のときは放送しても一切読み上げない';
-  bBc.onclick=function(){ TTS.broadcast=!TTS.broadcast; if(!TTS.broadcast) stopAllSpeech(); renderBroadcast(); };
-  var bRep=document.createElement('button'); bRep.className='btn small'+(TTS.report?' active':''); bRep.textContent='情報読み上げ（入る報告の要点）：'+(TTS.report?'入':'切');
-  bRep.title='監視哨・電探・監視艇の報告が入るたび、要点だけを短く男性声で読み上げる（例：「千葉、敵、大型、3000」）。切のときは報告が入っても一切読み上げない';
-  bRep.onclick=function(){ TTS.report=!TTS.report; if(!TTS.report) stopAllSpeech(); renderBroadcast(); };
-  row2.appendChild(bBc); row2.appendChild(bRep); box.appendChild(row2);
-  var vnote=document.createElement('p'); vnote.className='hint';
-  vnote.textContent='情報読み上げは敵報告の要点のみ（場所・敵・大型／小型・高度、分からない項目は省く）。放送読み上げと情報読み上げは別々に切り替えられます。';
-  box.appendChild(vnote);
   if(G&&G.broadcasts.length){
     var h=document.createElement('div'); h.className='bchist';
     h.innerHTML='<b style="color:var(--paper)">放送記録</b><br>'+G.broadcasts.map(function(bc){
@@ -1869,6 +1882,7 @@ function sendManuscript(){
 }
 function doBroadcast(){
   var m=G.manuscript; if(!m||!m.ready) return;
+  primeSpeech(); // inside the tap, so the delayed reading is allowed to speak
   var threat=districtThreat(m.district);
   // One text for everything: manuscript preview, log, 放送記録 and the
   // spoken reading all use bcText(m) (the voice gets the same wording,
@@ -2364,9 +2378,7 @@ function applyReport(rep){
   if(bi){ G.boardInfo[bi.key]=bi; G.lampLit[bi.key]=G.t+8; if(!G.lampKind) G.lampKind={}; G.lampKind[bi.key]='enemy';
     var cb=CELLBOX[bi.key]; if(cb){ cb.classList.remove('flash'); void cb.offsetWidth; cb.classList.add('flash'); }
     if(window.__mNotify) window.__mNotify(bi, rep); }
-  // incoming information, read aloud in short form only — the key
-  // points (place / enemy / size / altitude), male voice only, and
-  // only while the 情報読み上げ switch (放送 tab) is on
+  // incoming information, read aloud while the unified 読み上げ switch is on
   speakReportShort(rep,e,bi);
   renderBoardData();
   // 情報標示盤 clatters only when what it shows actually changes
@@ -2500,9 +2512,9 @@ function updateTimeModeUI(){
   document.querySelectorAll('.tmode').forEach(function(b){ b.classList.toggle('active', b.dataset.tmode===timeMode); });
   var sel=$('mPaceSel'); if(sel) sel.value=timeMode;
   var note=$('timeModeNote');
-  if(note) note.textContent='現在の時間進行：'+p.label+'（'+p.desc+'）― プレイ中もいつでも切替可';
+  if(note) note.textContent='現在の時間進行：'+p.label+'（'+p.desc+'）';
   var mn=$('mTimeNote');
-  if(mn) mn.textContent='現在：'+p.label+' ― '+p.desc+'。開始後も画面上部のバーで切り替えられる';
+  if(mn) mn.textContent='現在：'+p.label+' ― '+p.desc;
 }
 function setTimeMode(mode){
   if(!PACES[mode]) mode='x1';
@@ -2826,7 +2838,7 @@ function resolveBombing(e){
   // of the bombing point; a formation shot down to a handful of aircraft
   // no longer has the strength for it.
   e.engagedMin2=0;
-  if(e.count>=5 && Math.random()<(e.small?0.22:0.38)){
+  if(sc.eventsOn!==false && e.count>=5 && Math.random()<(e.small?0.22:0.38)){
     var cands=CITIES.filter(function(c){ if(c.id===tgt.id) return false; var d=distTo(e.x,e.y,c.x,c.y); return d>=55&&d<=380; });
     if(cands.length){
       cands.sort(function(a2,b2){ return distTo(e.x,e.y,a2.x,a2.y)-distTo(e.x,e.y,b2.x,b2.y); });
@@ -3155,7 +3167,7 @@ function finishGame(){
 // ============ Start / controls ============
 $('startBtn').addEventListener('click',function(){
   var mf=$('mFlow'); if(mf) mf.classList.remove('show');
-  initAudio(); startAmbient();
+  initAudio(); startAmbient(); primeSpeech();
   G=newGame(scenIdx);
   G.timeMode=timeMode;
   G.spawnQueue=buildWaves(scenIdx);
@@ -3164,7 +3176,7 @@ $('startBtn').addEventListener('click',function(){
   $('log').innerHTML='';
   $('report').classList.remove('show'); $('report').innerHTML='';
   log('作戦開始 ― '+G.scen.name+'。'+G.scen.weather+'。敵高度 約'+G.scen.enemyAlt+'m（高度を探知できるのは電探・乙のみで、誤差を含む。甲は高度を測れない）。警戒網の報告を待て。','warn');
-  log('時間進行は「'+paceNow().label+'」― '+paceNow().desc+'。プレイ中も上部の「時間進行」ボタン（スマホは上部バーの選択欄）からいつでも切り替えられる。','warn');
+  log('時間進行は「'+paceNow().label+'」― '+paceNow().desc+'。','warn');
   if(G.scen.dark) log('夜間 ― 発進できるのは夜間戦闘機（第53戦隊・二式複座）のみ。他戦隊は夜間戦闘の装備・訓練がない。','warn');
   if(G.scen.badWx) log('荒天 ― 雲低・降雨・視界不良のため、同時に飛ばせるのは'+maxAirborne(G.scen)+'個戦隊まで。','warn');
   if(radarStorm(G.scen)) log('<b>夜間＋荒天 ― 電波警戒機は著しく不正確で、一部は稼働しない。</b>乙の探知距離は約半分、報告は疎らで航跡は乱れる。勝浦・千倉は稼働せず、甲の警戒線も通過を取りこぼす。監視哨・監視艇の報告を頼りに判断せよ。','bad');
