@@ -55,23 +55,23 @@ canvas#map{width:100%;height:auto;display:block;background:#24333a;cursor:crossh
 /* info board under the map */
 .wall{display:grid;grid-template-columns:1fr;gap:6px;margin-top:8px}
 /* final layout: information boards flank the map (left/right), Ko board sits directly under the map */
-.infopanel{background:linear-gradient(180deg,#866e4b,#6a543a 55%,#59452f);border:4px solid #4a3a26;box-shadow:inset 0 0 0 2px #8a7150,inset 0 -18px 30px rgba(0,0,0,.35),0 16px 28px rgba(0,0,0,.5);padding:9px}
-.infopanel .ib-t{font-size:11px;letter-spacing:.14em;color:#f0e6c8;background:#3d3222;border:1px solid #8a7150;text-align:center;padding:4px 2px 5px;margin-bottom:8px;font-family:var(--serif)}
+.infopanel{background:linear-gradient(180deg,#241f16,#17130d 55%,#0f0c08);border:4px solid #2e2517;box-shadow:inset 0 0 0 2px #4a3d28,inset 0 -18px 30px rgba(0,0,0,.6),inset 0 0 42px rgba(0,0,0,.55),0 16px 28px rgba(0,0,0,.5);padding:9px}
+.infopanel .ib-t{font-size:11px;letter-spacing:.14em;color:#f0e6c8;background:#191510;border:1px solid #4a3d28;text-align:center;padding:4px 2px 5px;margin-bottom:8px;font-family:var(--serif)}
 .infoGridV{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 .infopanel .ibnote{font-size:9.5px;color:#e8dcbc;margin-top:6px;line-height:1.6;text-align:center}
 .kodetail{margin-top:6px;border:1px solid #5a3a35;background:#191210;padding:6px 9px;font-size:11px;color:#c9a49c;line-height:1.7}
 .kodetail b{color:#e8b7ae}
-.disp{background:linear-gradient(180deg,#6e6040,#57492c 60%,#463a21);color:#fffdf2;border:2px solid #3d3420;padding:6px;font-family:var(--mono);font-size:11px;line-height:1.7;min-height:104px;text-shadow:0 0 5px rgba(255,255,255,.85),0 0 13px rgba(255,246,200,.5)}.disp b{display:block;font-size:10px;letter-spacing:.18em;border-bottom:1px solid rgba(240,230,190,.5);padding-bottom:3px;margin-bottom:4px;color:#ffffff;text-shadow:0 0 6px rgba(255,255,255,.95),0 0 15px rgba(255,246,200,.65)}.disp.flash{animation:dispflash .7s}@keyframes dispflash{0%{background:#efe8c8}100%{background:#57492c}}
-.infoboard{background:linear-gradient(180deg,#7d6544,#6a543a 55%,#5d4a33);border:3px solid #4a3a26;box-shadow:inset 0 0 0 2px #8a7150,0 4px 10px rgba(0,0,0,.45);padding:8px}
-.infoboard .ib-t{font-size:11px;letter-spacing:.18em;color:#f0e6c8;background:#3d3222;border:1px solid #8a7150;text-align:center;padding:4px 2px 5px;margin-bottom:8px;font-family:var(--serif)}
+.disp{background:linear-gradient(180deg,#16130d,#100e09 60%,#0b0906);color:#fffdf2;border:2px solid #2a2317;box-shadow:inset 0 0 34px rgba(0,0,0,.78);padding:6px;font-family:var(--mono);font-size:11px;line-height:1.7;min-height:104px;text-shadow:0 0 5px rgba(255,255,255,.85),0 0 13px rgba(255,246,200,.5)}.disp b{display:block;font-size:10px;letter-spacing:.18em;border-bottom:1px solid rgba(240,230,190,.5);padding-bottom:3px;margin-bottom:4px;color:#ffffff;text-shadow:0 0 6px rgba(255,255,255,.95),0 0 15px rgba(255,246,200,.65)}.disp.flash{animation:dispflash .7s}@keyframes dispflash{0%{background:#efe8c8}100%{background:#100e09}}
+.infoboard{background:linear-gradient(180deg,#241f16,#17130d 55%,#100d09);border:3px solid #2e2517;box-shadow:inset 0 0 0 2px #4a3d28,inset 0 0 30px rgba(0,0,0,.55),0 4px 10px rgba(0,0,0,.45);padding:8px}
+.infoboard .ib-t{font-size:11px;letter-spacing:.18em;color:#f0e6c8;background:#191510;border:1px solid #4a3d28;text-align:center;padding:4px 2px 5px;margin-bottom:8px;font-family:var(--serif)}
 #infoGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .boardlabel{font-size:10.5px;letter-spacing:.16em;color:var(--dim);margin-top:8px;font-family:var(--serif)}
-.ibcell{position:relative;background:linear-gradient(180deg,#6e6040,#57492c 55%,#463a21);border:3px solid #3d3420;box-shadow:inset 0 0 20px rgba(20,14,2,.45),inset 0 1px 0 rgba(255,250,220,.28),inset 0 -10px 18px rgba(10,8,0,.4);min-height:118px;padding:19px 4px 4px 5px;color:#fffdf2;font-size:10px;line-height:1.35;overflow:hidden;overflow-wrap:break-word;text-shadow:0 0 5px rgba(255,255,255,.85),0 0 13px rgba(255,246,200,.5)}
+.ibcell{position:relative;background:linear-gradient(180deg,#1c1811,#12100b 55%,#0d0b08);border:3px solid #262014;box-shadow:inset 0 0 26px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,250,220,.13),inset 0 -10px 18px rgba(0,0,0,.65);min-height:118px;padding:19px 4px 4px 5px;color:#fffdf2;font-size:10px;line-height:1.35;overflow:hidden;overflow-wrap:break-word;text-shadow:0 0 5px rgba(255,255,255,.85),0 0 13px rgba(255,246,200,.5)}
 .ibcell .ibdata{position:relative;margin-top:2px;border-top:1px dashed rgba(240,230,190,.45);padding-top:2px;font-size:8.6px;line-height:1.55;color:#f5efdb;text-shadow:0 0 4px rgba(255,255,255,.7),0 0 11px rgba(255,246,200,.4)}
 .ibcell .ibdata b{color:#ffffff;text-shadow:0 0 6px rgba(255,255,255,.95),0 0 15px rgba(255,246,200,.65)}
 .ibcell.wide{grid-column:1/-1;min-height:46px}
-.ibcell.flash{animation:cellflash .8s}@keyframes cellflash{0%{background:#fff3bf;box-shadow:inset 0 0 30px rgba(255,240,180,.8)}100%{background:#57492c}}
-.ibcell:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 15px,rgba(15,11,2,.3) 15px 16px),linear-gradient(180deg,transparent 48%,rgba(15,11,2,.22) 48% 52%,transparent 52%);pointer-events:none}
+.ibcell.flash{animation:cellflash .8s}@keyframes cellflash{0%{background:#fff3bf;box-shadow:inset 0 0 30px rgba(255,240,180,.8)}100%{background:#12100b}}
+.ibcell:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 15px,rgba(255,250,220,.05) 15px 16px),linear-gradient(180deg,transparent 48%,rgba(255,250,220,.05) 48% 52%,transparent 52%);pointer-events:none}
 .ibcell .ibname{position:absolute;top:3px;left:19px;font-weight:700;letter-spacing:.02em;white-space:nowrap;font-size:10px;color:#ffffff;text-shadow:0 0 6px rgba(255,255,255,.95),0 0 15px rgba(255,246,200,.7)}
 .ibcell .ibsub{position:relative;display:block;font-size:8px;color:#ddd2ab;white-space:nowrap;margin-bottom:1px;text-shadow:0 0 4px rgba(255,246,200,.35)}
 .ibcell.friendly{box-shadow:inset 0 0 22px rgba(70,160,255,.5),inset 0 1px 0 rgba(200,230,255,.35),inset 0 -10px 18px rgba(10,40,80,.4)}
