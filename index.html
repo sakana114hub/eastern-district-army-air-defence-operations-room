@@ -1409,7 +1409,7 @@ function speakBroadcast(text){ // reads the on-screen manuscript text aloud
 }
 // ---- Short report speech: an incoming enemy report compressed to its
 // key points only, in the form the staff officer asked for —
-// 「千葉、敵、大型、3000、北西へ進行」 (place, enemy, large/small,
+// 「千葉、敵、大型、3000、進行方向北西」 (place, enemy, large/small,
 // altitude, direction of travel). Unknown items are simply left out
 // (never invented): a radar contact has no size, a boat contact has no
 // altitude. A sound-only post report cannot tell friend from foe at
@@ -1451,7 +1451,7 @@ function reportSpeechText(rep,e,bi){
   if(secondPending(e)) parts.push(compass8(e.vx,e.vy)+'へ再接近中');
   else if(e.retreating||e.bombed) parts.push(compass8(e.vx,e.vy)+'へ帰投中');
   else if(e.loiter&&e.loiter.active) parts.push('旋回中');
-  else parts.push(compass8(e.vx,e.vy)+'へ進行');
+  else parts.push('進行方向'+compass8(e.vx,e.vy));
   return parts.join('、');
 }
 function speakReportShort(rep,e,bi){
