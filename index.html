@@ -365,6 +365,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
       <h2 class="m-title">東部軍管区司令部<br>防空作戦室</h2>
       <p class="m-sub">関東防空 ― 参謀シミュレーション</p>
       <p class="note" style="text-align:center;font-size:14px;line-height:2">来襲する敵編隊を、監視哨・監視艇・電波警戒機の<br>不確かな報告から読み解き、<br>警報・迎撃・放送の時機を決める。<br>盤面は<b>情報地図盤</b>・<b>情報標示盤</b>・<b>甲情報盤</b>・<b>乙情報盤</b>の四盤で読む。</p>
+      <p class="note" style="text-align:center;font-size:13px;line-height:1.9;border:1px solid var(--line2);padding:9px 10px;background:#191b17">※ 音が出ます ― ブザー・サイレン・電話のベル・報告の読み上げが流れます。<br>音響と読み上げは、画面上の「音響」「読み上げ」ボタンでいつでも切れます。</p>
       <button class="m-bigbtn" data-mnext="1">作戦室へ進む</button>
       <div class="m-dots"><i class="on"></i><i></i><i></i><i></i></div>
     </section>
@@ -446,6 +447,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
       <h2>作戦命令</h2>
       <div class="brief" id="briefText">敵大型機が接近中。監視艇・電探・監視哨の報告は<strong>情報標示盤</strong>・<strong>甲情報盤</strong>・<strong>乙情報盤</strong>に上がり、進路は<strong>情報地図盤</strong>で読む。<strong>警報・迎撃・高射・放送</strong>を指揮せよ。<div class="sig">―― 東部軍管区司令部</div></div>
       <p class="note">遊び方：①右「部隊」で発進 → ②情報地図盤をクリックし迎撃点 → ③高度を合わせる → ④「警報」「放送」の時機を決める。作戦は全編隊が帰投して盤外へ去るまで続く。</p>
+      <p class="note">※ 音が出ます ― ブザー・サイレン・電話のベル・報告の読み上げが流れます。音響と読み上げは、画面上の「音響」「読み上げ」ボタンでいつでも切れます。</p>
     </section>
     <section class="tabpage" id="l-alert">
       <h2>警報発令 ― 地区別</h2>
@@ -1276,7 +1278,7 @@ function sndRadio(){ // studio cue: chime + a breath of static before the announ
 // is spoken at all. Everything is feature-detected and wrapped in
 // try/catch: where speech synthesis is unavailable the game proceeds
 // without a voice. ==
-var TTS={on:true, _kind:null, _lastReportAt:0, _lastReportKey:{}, _lastReportKeyAt:{}, _cachedVoices:[], _primed:false, _pendingSpeak:null};
+var TTS={on:true, _kind:null, _lastReportAt:0, _lastReportKey:{}, _lastReportKeyAt:{}, _lastEventAt:0, _lastEventKey:null, _lastEventKeyAt:0, _cachedVoices:[], _primed:false, _pendingSpeak:null};
 function bcVoices(){
   try{
     var v=(window.speechSynthesis&&window.speechSynthesis.getVoices())||[];
@@ -1407,11 +1409,15 @@ function speakBroadcast(text){ // reads the on-screen manuscript text aloud
 }
 // ---- Short report speech: an incoming enemy report compressed to its
 // key points only, in the form the staff officer asked for —
-// 「千葉、敵、大型、3000」 (place, enemy, large/small, altitude).
-// Unknown items are simply left out (never invented): a radar contact
-// has no size, a boat contact has no altitude, a sound-only post report
-// becomes 「千葉、敵、爆音 大」. The Ko fence, which knows nothing but
-// the fact of a crossing, becomes 「警戒線、敵機、通過」.
+// 「千葉、敵、大型、3000、北西へ進行」 (place, enemy, large/small,
+// altitude, direction of travel). Unknown items are simply left out
+// (never invented): a radar contact has no size, a boat contact has no
+// altitude. A sound-only post report cannot tell friend from foe at
+// all, so it says so — 「千葉、敵味方不明、ばくおんだい」 — with the
+// sound size spelled out in kana so the voice reads 爆音大 as
+// ばくおんだい and 爆音小 as ばくおんしょう. The Ko fence, which knows
+// nothing but the fact of a crossing, likewise reports the identity as
+// unknown: 「警戒線、敵味方不明、通過」.
 function reportPlaceShort(rep,e,bi){
   if(rep.type==='post') return rep.name.replace('監視哨','');
   if(rep.type==='radar') return rep.name.replace('電探基地','');
@@ -1424,9 +1430,12 @@ function reportPlaceShort(rep,e,bi){
   return bi? String(bi.place||'').replace('付近','') : '';
 }
 function reportSpeechText(rep,e,bi){
-  if(rep.type==='ko') return '警戒線、敵機、通過';
+  if(rep.type==='ko') return '警戒線、敵味方不明、通過';
   var place=reportPlaceShort(rep,e,bi);
-  if(rep.soundOnly||(bi&&bi.sound)) return place+'、敵、爆音'+((bi&&bi.sound)||(rep.sound||''));
+  if(rep.soundOnly||(bi&&bi.sound)){
+    var snd=(bi&&bi.sound)||(rep.sound||'');
+    return place+'、敵味方不明、ばくおん'+(snd==='大'?'だい':'しょう');
+  }
   var parts=[place,'敵'];
   var sz=null;
   if(e.small) sz='小型';
@@ -1436,6 +1445,13 @@ function reportSpeechText(rep,e,bi){
   if(rep.type==='radar'&&it.radarAlt!=null) alt=it.radarAlt;
   else if(it.alt!=null) alt=it.alt;
   if(alt!=null) parts.push(String(Math.round(alt/100)*100));
+  // Direction of travel, as the board shows it: the compass point while
+  // approaching (or circling, holding off the coast), and 帰投中 once
+  // the formation has bombed and turned for home.
+  if(secondPending(e)) parts.push(compass8(e.vx,e.vy)+'へ再接近中');
+  else if(e.retreating||e.bombed) parts.push(compass8(e.vx,e.vy)+'へ帰投中');
+  else if(e.loiter&&e.loiter.active) parts.push('旋回中');
+  else parts.push(compass8(e.vx,e.vy)+'へ進行');
   return parts.join('、');
 }
 function speakReportShort(rep,e,bi){
@@ -1451,6 +1467,22 @@ function speakReportShort(rep,e,bi){
   var key=e.id+'|'+text;
   if(TTS._lastReportKey[e.id]===key&&now-(TTS._lastReportKeyAt[e.id]||0)<30000) return;
   TTS._lastReportKey[e.id]=key; TTS._lastReportKeyAt[e.id]=now; TTS._lastReportAt=now;
+  speakJa(text,'report');
+}
+// ---- Key-event speech: the moments the room must not miss are also
+// spoken — a squadron scrambling （発進）, an AA battery opening fire
+// （射撃中）, bombs falling on a city （投弾）. Same unified 読み上げ
+// switch, same male-voice selection, spoken as 'report' kind so an
+// event never talks over a 東部軍管区情報 broadcast. Throttled harder
+// than reports: events are rarer, but several batteries can open fire
+// in the same minute, so identical calls are not repeated and events
+// never chain back to back.
+function speakEvent(text){
+  if(!TTS.on||!text) return;
+  var now=Date.now();
+  if(now-TTS._lastEventAt<5000) return;
+  if(TTS._lastEventKey===text&&now-(TTS._lastEventKeyAt||0)<45000) return;
+  TTS._lastEventKey=text; TTS._lastEventKeyAt=now; TTS._lastEventAt=now;
   speakJa(text,'report');
 }
 function stopBroadcastSpeech(){
@@ -1617,6 +1649,7 @@ function scramble(f){
   if(block){ log(f.name+' 発進不可 ― '+block,'warn'); return; }
   f.status='上昇中'; f.alt=0; f.fuelWarned=false;
   log(f.name+'（'+f.base+'）発進。目標高度 '+f.targetAlt+'m へ上昇開始 ― 史実の上昇性能では到達まで約'+Math.max(1,Math.round(climbEta(f)))+'分。高高度ほど上昇は鈍る。','good');
+  speakEvent(f.name+'、発進');
   if(f.ix==null) log(f.name+' 迎撃点未指示。地図クリックで会合点を指示せよ。','warn');
   renderFighters();
 }
@@ -2733,7 +2766,7 @@ function tick(){
   var aaChanged=false;
   G.aa.forEach(function(a){
     var firing=G.enemies.some(function(e){ return !e.gone&&(!e.bombed||secondPending(e))&&distTo(e.x,e.y,a.x,a.y)<a.range; });
-    if(firing&&!a.firing) log(a.name+'（'+a.place+'）射撃開始 ― 圏内の敵編隊に弾幕射撃。','warn');
+    if(firing&&!a.firing){ log(a.name+'（'+a.place+'）射撃開始 ― 圏内の敵編隊に弾幕射撃。','warn'); speakEvent(a.name+'、射撃中'); }
     if(firing!==!!a.firing) aaChanged=true;
     a.firing=firing;
   });
@@ -2902,6 +2935,7 @@ function resolveBombing(e){
   var nearPost=nearestPostName(tgt.x,tgt.y);
   if(e.small){ log('<span class="src-tag">被害発生</span><b>【被害】'+tgt.name+' に銃爆撃 ― 被害発生</b> ― '+(nearPost||'地区本部')+' より：小型機 '+e.count+'機が目標上で銃爆撃を行い、東へ帰投。被害指数 '+dmg+'。'+alertNote+'。着弾・火災の続報は現地報告を待て。','dmg'); showDamageNotice(tgt.name+' に銃爆撃 ― 被害発生', '小型機 '+e.count+'機が目標上で銃爆撃。被害指数 '+dmg+'。火災の有無は現地報告を待て。'); if(SND.ctx) sndBuzzer(1.2); }
   else { log('<span class="src-tag">被害発生</span><b>【被害】'+tgt.name+' に投弾 ― 被害発生</b> ― '+(nearPost||'地区本部')+' より：'+e.label+' 残存'+e.count+'機が目標上で投弾、爆発音多数を確認。被害指数 '+dmg+'。'+alertNote+'。'+bcNote+'。'+(isFactoryTarget(tgt)?' 目標は軍需工場地区 ― 工場火災の有無は続報で入る。':'')+(e.returnInland?' 投弾後の編隊は内陸を回り込んで帰投する模様 ― 内陸の監視哨が追う。':'')+' 火の手の有無は数分後に現地報告が入る。','dmg'); showDamageNotice(tgt.name+' に投弾 ― 被害発生', e.label+' 残存'+e.count+'機が投弾、爆発音多数。被害指数 '+dmg+'。'+alertNote+'。火の手の有無は数分後に現地報告が入る。'); if(SND.ctx) sndBuzzer(1.2); }
+  speakEvent(tgt.name+'に'+(e.small?'銃爆撃':'投弾')+'、被害発生');
   renderAlerts(); updateHUD();
 }
 
@@ -2968,6 +3002,7 @@ function resolveSecondBombing(e){
   var nearPost=nearestPostName(tgt.x,tgt.y);
   if(e.small){ log('<span class="src-tag">被害発生</span><b>【被害】帰投中と思われた小型機が '+tgt.name+' にも銃爆撃 ― 被害発生</b> ― '+(nearPost||'地区本部')+' より：'+e.label+' 残存'+e.count+'機が進路を変えて目標上で銃爆撃を行い、帰投を再開。被害指数 '+dmg+'。'+alertNote+'。着弾・火災の続報は現地報告を待て。','dmg'); showDamageNotice(tgt.name+' にも銃爆撃 ― 帰投中の再投弾', '帰投中と思われた小型機 '+e.count+'機が進路を変えて銃爆撃。被害指数 '+dmg+'。火災の有無は現地報告を待て。'); if(SND.ctx) sndBuzzer(1.2); }
   else { log('<span class="src-tag">被害発生</span><b>【被害】帰投中と思われた '+e.label+' が '+tgt.name+' にも投弾 ― 被害発生</b> ― '+(nearPost||'地区本部')+' より：残存'+e.count+'機が帰投の途上で進路を変え、残りの爆弾を投下、爆発音多数を確認。被害指数 '+dmg+'。'+alertNote+'。'+bcNote+'。火の手の有無は数分後に現地報告が入る。','dmg'); showDamageNotice(tgt.name+' にも投弾 ― 帰投中の再投弾', '帰投中と思われた編隊が残りの爆弾を投下。被害指数 '+dmg+'。'+alertNote+'。火の手の有無は数分後に現地報告が入る。'); if(SND.ctx) sndBuzzer(1.2); }
+  speakEvent(tgt.name+'に'+(e.small?'銃爆撃':'投弾')+'、帰投中の再投弾、被害発生');
   renderAlerts(); updateHUD();
 }
 
