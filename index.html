@@ -89,7 +89,7 @@ canvas#map{width:100%;height:auto;display:block;background:#24333a;cursor:crossh
 /* scenario / units / alerts */
 .scenarios{display:grid;gap:7px}.scen{border:1px solid var(--line);padding:9px;text-align:left;background:var(--panel2);color:var(--ink);width:100%}.scen.active{border-color:var(--accent);background:#33301f}.scen b{font-family:var(--serif);display:block;font-size:14px;margin-bottom:4px}.scen span{font-size:11.5px;color:var(--dim);line-height:1.6;display:block}.scen em{font-style:normal;color:var(--amber);font-size:11px}
 .brief{font-size:12.5px;line-height:1.85;background:#191b17;border:1px solid var(--line);padding:10px;font-family:var(--serif)}.brief .sig{text-align:right;color:var(--dim)}
-.district,.unit,.sensor,.intel{border:1px solid var(--line);padding:9px;margin-bottom:8px;background:#191b17}.district .dh,.unit .uh,.sensor .sh{display:flex;justify-content:space-between;gap:6px;align-items:baseline}.district p,.unit p,.sensor p,.intel p{margin:5px 0;font-size:12px;color:var(--dim);line-height:1.65}.sensor ul{margin:4px 0 0;padding-left:16px;font-size:11.5px;color:var(--dim);line-height:1.7}.sensor .sh span,.unit .uh span{font-size:11px;color:var(--amber);white-space:nowrap}
+.district,.unit,.sensor,.intel{border:1px solid var(--line);padding:9px;margin-bottom:8px;background:#191b17}.district .dh,.unit .uh,.sensor .sh{display:flex;justify-content:space-between;gap:6px;align-items:baseline}.district p,.unit p,.sensor p,.intel p{margin:5px 0;font-size:12px;color:var(--dim);line-height:1.65}.sensor ul{margin:4px 0 0;padding-left:16px;font-size:11.5px;color:var(--dim);line-height:1.7}.sensor .sh span,.unit .uh span{font-size:11px;color:var(--amber);white-space:nowrap}.unit .uh span.aa-firing{color:#ff8a66;font-weight:bold;animation:aafire .55s steps(2,start) infinite}@keyframes aafire{50%{opacity:.2}}
 .badge{font-size:11px;padding:2px 7px;border:1px solid var(--line2)}.badge.l1{border-color:var(--amber);color:var(--amber)}.badge.l2{border-color:var(--red);color:#e88a80;background:#2e1a17}
 .unit{cursor:pointer}.unit.sel{border-color:var(--accent)}.meter{height:6px;background:#111;border:1px solid var(--line);margin-top:5px}.meter i{display:block;height:100%;background:var(--green)}
 .intel{border-color:#5a3a35;background:#221a17}.intel b{color:#e0a49c}
@@ -335,6 +335,16 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
     <span class="flex"><button class="btn small mopt active" data-group="weather" data-val="clear">晴天</button><button class="btn small mopt" data-group="weather" data-val="cloudy">曇天</button><button class="btn small mopt" data-group="weather" data-val="bad">悪天候</button></span>
     <span class="sb-label" style="font-size:12px">敵</span>
     <span class="flex"><button class="btn small mopt active" data-group="size" data-val="large">大型</button><button class="btn small mopt" data-group="size" data-val="small">小型</button><button class="btn small mopt" data-group="size" data-val="mixed">混合</button></span>
+    <span class="sb-label" style="font-size:12px">機数</span>
+    <span class="flex"><button class="btn small mopt active" data-group="scale" data-val="large">大編隊</button><button class="btn small mopt" data-group="scale" data-val="medium">中編隊</button><button class="btn small mopt" data-group="scale" data-val="small">小編隊</button></span>
+    <span class="sb-label" style="font-size:12px">悪天候で電探停止</span>
+    <span class="flex"><button class="btn small mopt active" data-group="evRadar" data-val="on">オン</button><button class="btn small mopt" data-group="evRadar" data-val="off">オフ</button></span>
+    <span class="sb-label" style="font-size:12px">変則航路</span>
+    <span class="flex"><button class="btn small mopt active" data-group="evIrregular" data-val="on">オン</button><button class="btn small mopt" data-group="evIrregular" data-val="off">オフ</button></span>
+    <span class="sb-label" style="font-size:12px">特殊な飛行パターン</span>
+    <span class="flex"><button class="btn small mopt active" data-group="evPatterns" data-val="on">オン</button><button class="btn small mopt" data-group="evPatterns" data-val="off">オフ</button></span>
+    <span class="sb-label" style="font-size:12px">内陸を回る帰投</span>
+    <span class="flex"><button class="btn small mopt active" data-group="evReturn" data-val="on">オン</button><button class="btn small mopt" data-group="evReturn" data-val="off">オフ</button></span>
   </div>
   <div class="sb-group">
     <button class="btn red" id="startBtn">作戦開始</button>
@@ -388,6 +398,16 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
         <div class="flex"><button class="btn mopt active" data-group="weather" data-val="clear">晴天</button><button class="btn mopt" data-group="weather" data-val="cloudy">曇天</button><button class="btn mopt" data-group="weather" data-val="bad">悪天候</button></div>
         <p class="note" style="margin:10px 0 4px">敵の大きさ</p>
         <div class="flex"><button class="btn mopt active" data-group="size" data-val="large">大型機</button><button class="btn mopt" data-group="size" data-val="small">小型機</button><button class="btn mopt" data-group="size" data-val="mixed">混合</button></div>
+        <p class="note" style="margin:10px 0 4px">機数（編隊規模）</p>
+        <div class="flex"><button class="btn mopt active" data-group="scale" data-val="large">大編隊</button><button class="btn mopt" data-group="scale" data-val="medium">中編隊</button><button class="btn mopt" data-group="scale" data-val="small">小編隊</button></div>
+        <p class="note" style="margin:10px 0 4px">悪天候で電探（甲・乙）停止</p>
+        <div class="flex"><button class="btn mopt active" data-group="evRadar" data-val="on">オン</button><button class="btn mopt" data-group="evRadar" data-val="off">オフ</button></div>
+        <p class="note" style="margin:10px 0 4px">変則航路</p>
+        <div class="flex"><button class="btn mopt active" data-group="evIrregular" data-val="on">オン</button><button class="btn mopt" data-group="evIrregular" data-val="off">オフ</button></div>
+        <p class="note" style="margin:10px 0 4px">特殊な飛行パターン（旋回・富士山経由・艦載機）</p>
+        <div class="flex"><button class="btn mopt active" data-group="evPatterns" data-val="on">オン</button><button class="btn mopt" data-group="evPatterns" data-val="off">オフ</button></div>
+        <p class="note" style="margin:10px 0 4px">内陸を回る帰投</p>
+        <div class="flex"><button class="btn mopt active" data-group="evReturn" data-val="on">オン</button><button class="btn mopt" data-group="evReturn" data-val="off">オフ</button></div>
       </div>
       <button class="m-bigbtn" data-mnext="3">決定 ― 最終確認へ</button>
       <button class="m-ghostbtn" data-mnext="1">戻る</button>
@@ -646,9 +666,9 @@ var SCENARIOS=[
 // A fourth "scenario" built from the player's own choices, with the same
 // parameter fields as the presets, so every system (posts, pickets, radar,
 // fighters, AA, bombing) reacts to it exactly as it reacts to a preset.
-var manualCfg={time:'day', weather:'clear', size:'large'};
+var manualCfg={time:'day', weather:'clear', size:'large', scale:'large', evRadar:'on', evIrregular:'on', evPatterns:'on', evReturn:'on'};
 function buildManualScenario(){
-  var night=manualCfg.time==='night', wx=manualCfg.weather, size=manualCfg.size;
+  var night=manualCfg.time==='night', wx=manualCfg.weather, size=manualCfg.size, scale=manualCfg.scale;
   var postRange=night?17:62, picketRange=night?60:105, radarErr=1.0,
       fighterEff=night?0.55:1.0, aaEff=night?0.7:1.0, bomberAcc=1.0,
       reportErr=night?38:14, postAltErr=night?1600:700, postCountErr=night?0.45:0.12,
@@ -660,18 +680,18 @@ function buildManualScenario(){
   if(night&&size==='large') enemyAlt=2500;
   if(night&&size==='mixed') enemyAlt=2800;
   var wxTxt= wx==='clear'? (night?'暗夜　月明なし　視界 4km':'晴天　視界 30km') : wx==='cloudy'? '曇天　視界 12km' : '悪天候　強風　雲量10';
-  return { name:'マニュアル設定 ― '+(night?'夜間':'昼間')+'・'+(wx==='clear'?'晴天':wx==='cloudy'?'曇天':'悪天候')+'・敵'+(size==='large'?'大型':size==='small'?'小型':'混合'),
+  return { name:'マニュアル設定 ― '+(night?'夜間':'昼間')+'・'+(wx==='clear'?'晴天':wx==='cloudy'?'曇天':'悪天候')+'・敵'+(size==='large'?'大型':size==='small'?'小型':'混合')+'・'+(scale==='medium'?'中編隊':scale==='small'?'小編隊':'大編隊'),
     timeLabel: night?'昭和20年3月　午前2時':'昭和20年3月　午前10時', startMin: night?120:600, dark:night,
     weather:wxTxt, enemyAlt:enemyAlt, detectRange:detectRange, reportErr:reportErr,
     fighterEff:fighterEff, aaEff:aaEff, bomberAcc:bomberAcc,
     postRange:postRange, picketRange:picketRange, radarErr:radarErr, postAltErr:postAltErr, postCountErr:postCountErr,
-    badWx: wx==='bad', manualSize:size, airLimit: wx==='bad'?2 : wx==='cloudy'?3 : 4,
+    badWx: wx==='bad', manualSize:size, radarOutage: manualCfg.evRadar!=='off', airLimit: wx==='bad'?2 : wx==='cloudy'?3 : 4,
     desc:'自分で選んだ条件。' };
 }
 var MANUAL_SCEN=buildManualScenario();
 function getScenario(i){ return i===3? MANUAL_SCEN : SCENARIOS[i]; }
 function manualSummary(){
-  return (manualCfg.time==='night'?'夜間':'昼間')+'・'+(manualCfg.weather==='clear'?'晴天':manualCfg.weather==='cloudy'?'曇天':'悪天候')+'・敵は'+(manualCfg.size==='large'?'大型機':manualCfg.size==='small'?'小型機':'大型／小型 混合');
+  return (manualCfg.time==='night'?'夜間':'昼間')+'・'+(manualCfg.weather==='clear'?'晴天':manualCfg.weather==='cloudy'?'曇天':'悪天候')+'・敵は'+(manualCfg.size==='large'?'大型機':manualCfg.size==='small'?'小型機':'大型／小型 混合')+'・'+(manualCfg.scale==='medium'?'中編隊':manualCfg.scale==='small'?'小編隊':'大編隊');
 }
 
 // ============ Sensor network (historical, Kanto / Eastern Army District) ============
@@ -817,6 +837,12 @@ function scrambleBlock(f){
 // rain clutter and night conditions leave some Otsu stations effectively
 // off the air and the rest reporting very coarse, intermittent plots.
 function radarStorm(sc){ sc=sc||effScen(); return !!(sc.dark&&sc.badWx); }
+// Manual-mode harsh condition (player-toggleable): in bad weather the WHOLE
+// radar chain — the Ko fence AND every Otsu station, Hachijo included — is
+// off the air; only picket boats and observation posts remain. Preset
+// scenarios never set sc.radarOutage, so their bad weather keeps the usual
+// degraded radar rather than a total blackout (presets unchanged).
+function radarOutageActive(sc){ return !!(sc && sc.badWx && sc.radarOutage); }
 
 // ============ State ============
 var G=null;
@@ -889,6 +915,12 @@ function buildWaves(scIdx){
   // bad-weather scenario (scIdx 2) may a wave exceptionally enter from the
   // eastern Pacific or first be met north of the island line.
   var badWx = !!(getScenario(scIdx)&&getScenario(scIdx).badWx);
+  // Manual-mode event toggles （発生の有無）: presets (scIdx 0–2) always run
+  // with every event ON, exactly as before; only the manual scenario reads
+  // the player's switches.
+  var evIrregular = scIdx!==3 || manualCfg.evIrregular!=='off';
+  var evPatterns  = scIdx!==3 || manualCfg.evPatterns!=='off';
+  var evReturn    = scIdx!==3 || manualCfg.evReturn!=='off';
   // Large bombers concentrate: they are aimed at ONE main objective, and at
   // most ONE secondary objective — never scattered across every district at
   // once. The main objective is drawn from the weighted table (Tokyo is the
@@ -917,7 +949,7 @@ function buildWaves(scIdx){
     {at:44, from:southSpawn(210,490,885,990), target:largeTarget(3), count:28, label:'第4梯団'},
   ];
   waves.forEach(function(w){
-    if(Math.random()>=0.34) return; // stays on the standard route from south of Hachijo
+    if(!evIrregular||Math.random()>=0.34) return; // stays on the standard route from south of Hachijo
     var kind=Math.floor(Math.random()*3);
     if(badWx){
       // Bad weather exception: the approach may break the southern rule.
@@ -941,6 +973,40 @@ function buildWaves(scIdx){
       w.from=southSpawn(285,395,890,980); w.wps=[ w.target==='chiba'? [300,520] : [452,540] ];
     }
   });
+  // ---- Further approach patterns (occasional; every bomber formation here
+  // still STARTS south of Hachijo — only its route after the island varies).
+  // Candidates are the waves that still start in the southern sea; a bad-
+  // weather eastern entry keeps its own route and is never re-routed.
+  var southWaves=waves.filter(function(w){ return w.from[1]>800; });
+  function takeWave(){ // a southern wave not already given a special pattern
+    var pool=southWaves.filter(function(w){ return !w.pattern; });
+    if(!pool.length) return null;
+    return pool[Math.floor(Math.random()*pool.length)];
+  }
+  // (1) Holding off the Chiba coast: the formation comes up from the south,
+  // then ORBITS over the sea off Boso for a while before turning in. Radar
+  // and the coastal posts watch its bearing swing round and round, and
+  // nobody in the room can tell when it will finally commit. Flown by the
+  // loiter code in tick(); the holding centre is the wave's first waypoint.
+  if(evPatterns&&Math.random()<0.38){
+    var lw=takeWave();
+    if(lw){
+      var lc=[430+Math.round(Math.random()*28), 418+Math.round(Math.random()*28)]; // sea off the Boso / Chiba coast
+      lw.pattern='loiter'; lw.wps=[lc];
+      lw.loiter={cx:lc[0], cy:lc[1], r:13, left:11+Math.floor(Math.random()*6)}; // ~11–16 minutes on the circle
+    }
+  }
+  // (2) The Mt. Fuji route: in over Suruga Bay, past Mt. Fuji and across
+  // Koshu, approaching the capital from the WEST — the Shizuoka / Yamanashi
+  // posts carry the warning instead of the Boso line.
+  if(evPatterns&&Math.random()<0.34){
+    var fw=takeWave();
+    if(fw){
+      fw.pattern='fuji';
+      fw.from=southSpawn(150,260,900,985); // far south-west start, west of Hachijo's longitude
+      fw.wps=[[168,545],[129,368]]; // Suruga Bay mouth, then Mt. Fuji (138.73E / 35.36N in board coords)
+    }
+  }
   if(scIdx===1){ waves[1].count=40; waves[3].count=36; }
   if(scIdx===2){ waves=waves.slice(0,3); waves[0].count=22; waves[1].count=26; waves[2].count=20; }
   // Exceptional movements (occasional only — the southern rule above stays
@@ -952,7 +1018,7 @@ function buildWaves(scIdx){
   //  - in about half of operations, a small flight of light aircraft comes
   //    in from the EAST (an explicit exception to the southern rule),
   //    harasses an inland city and withdraws east again.
-  waves.forEach(function(w){ w.returnInland = Math.random()<0.42; });
+  waves.forEach(function(w){ w.returnInland = evReturn && Math.random()<0.42; });
   // Manual mode, enemy size: "small" converts every wave to light aircraft
   // (faster, lower, weaker — see spawn / resolveBombing), "mixed" converts
   // alternate waves; the eastern light-aircraft wave below is then skipped
@@ -965,10 +1031,32 @@ function buildWaves(scIdx){
   // likewise picks a random inland target.)
   if(mSize==='small') waves.forEach(function(w){ w.small=true; w.count=Math.max(6,Math.round(w.count*0.5)); w.target=pickTarget(); });
   if(mSize==='mixed') waves.forEach(function(w,i){ if(i%2===1){ w.small=true; w.count=Math.max(6,Math.round(w.count*0.5)); w.target=pickTarget(); } });
-  if(mSize!=='small'&&Math.random()<0.5){
+  if(evPatterns&&mSize!=='small'&&Math.random()<0.5){
     waves.push({at:36+Math.floor(Math.random()*9), from:[884, 300+Math.round(Math.random()*160)],
       target: pickInlandTarget(), count:6+Math.floor(Math.random()*4),
       label:'第5梯団', small:true, eastEntry:true});
+  }
+  // (3) Carrier aircraft from Kashima-nada: in about four operations in
+  // ten, a small carrier-borne strike comes in from the NORTH-EAST over
+  // the sea off Kashima — not from the south at all (an explicit exception
+  // like the eastern light flight above). It crosses Kashima-nada, aims at
+  // a northern / coastal target, and — being light aircraft — withdraws
+  // east again after bombing (see resolveBombing).
+  if(evPatterns&&mSize!=='small'&&Math.random()<0.42){
+    var kTargets=['utsunomiya','omiya','chiba','tokyo'];
+    waves.push({at:24+Math.floor(Math.random()*16), from:[884, 196+Math.round(Math.random()*64)],
+      wps:[[571,240]], // Kashima-nada (141.4E / 36.0N in board coords)
+      target:kTargets[Math.floor(Math.random()*kTargets.length)],
+      count:8+Math.floor(Math.random()*7),
+      label:'第'+(waves.length+1)+'梯団', small:true, kashima:true});
+  }
+  // Manual mode, formation scale （機数）: the player's 大編隊／中編隊／小編隊
+  // choice multiplies EVERY wave's aircraft count — main waves and the
+  // small eastern / Kashima flights alike. Preset scenarios never pass
+  // through here (scIdx 0–2), so their counts are untouched.
+  if(scIdx===3){
+    var scaleF= manualCfg.scale==='medium'? 0.65 : manualCfg.scale==='small'? 0.4 : 1.0;
+    if(scaleF!==1.0) waves.forEach(function(w){ w.count=Math.max(w.small?3:8, Math.round(w.count*scaleF)); });
   }
   return waves;
 }
@@ -1115,11 +1203,59 @@ function sndNotify(){ // information-update notice: ONE long continuous
   if(!SND.ctx) return;
   buzzAt(SND.ctx.currentTime, 1.8, 0.16);
 }
-function sndPhone(){ // telephone bell "jiririri": repeated metallic strikes
+function sndPhone(){ // telephone bell "ジリリリ": a black bakelite phone's
+  // twin bells — rapid alternating metallic strikes in two trilling bursts,
+  // struck harder than before so the ring cuts through the room murmur
+  // (reports, fire calls and the broadcast manuscript all arrive by phone).
+  if(!SND.ctx) return;
   for(var b=0;b<2;b++){
-    var off=b*1.5;
-    for(var i=0;i<7;i++){ tone(2350,0.06,'square',0.045,off+i*0.085); tone(2950,0.05,'square',0.03,off+i*0.085); }
+    var off=b*1.35;
+    for(var i=0;i<11;i++){
+      var t=off+i*0.055;
+      tone(i%2? 2093:2637, 0.045, 'square', 0.085, t);
+      tone(i%2? 2637:2093, 0.04, 'square', 0.05, t+0.012);
+    }
   }
+}
+// Bomber drone over the capital: a low, throbbing ゴーーー that fades in
+// while any enemy formation is over Tokyo and keeps sounding until the
+// formation leaves the capital's sky or is gone. Two detuned low saws and
+// a sine partial through a lowpass, with a slow amplitude throb for the
+// unsynchronised engines. Level is held well under the buzzer (0.19) and
+// the siren (0.17) so reports and alerts stay on top of it; it runs
+// through the master gain, so the 音響 toggle silences it too.
+var DRONE={nodes:null};
+function droneStart(){
+  if(!SND.ctx||DRONE.nodes) return;
+  var t=SND.ctx.currentTime;
+  var o1=SND.ctx.createOscillator(); o1.type='sawtooth'; o1.frequency.value=56;
+  var o2=SND.ctx.createOscillator(); o2.type='sawtooth'; o2.frequency.value=84.5;
+  var o3=SND.ctx.createOscillator(); o3.type='sine'; o3.frequency.value=112;
+  var og=SND.ctx.createGain(); og.gain.value=0.5; o3.connect(og);
+  var f=SND.ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=240; f.Q.value=0.4;
+  var g=SND.ctx.createGain(); g.gain.value=0;
+  g.gain.linearRampToValueAtTime(0.05,t+1.4);
+  var lfo=SND.ctx.createOscillator(); lfo.type='sine'; lfo.frequency.value=1.15;
+  var lg=SND.ctx.createGain(); lg.gain.value=0.016;
+  lfo.connect(lg); lg.connect(g.gain);
+  o1.connect(f); o2.connect(f); og.connect(f); f.connect(g); g.connect(SND.master);
+  o1.start(t); o2.start(t); o3.start(t); lfo.start(t);
+  DRONE.nodes={o1:o1,o2:o2,o3:o3,lfo:lfo,g:g};
+}
+function droneStop(){
+  if(!DRONE.nodes) return;
+  var n=DRONE.nodes; DRONE.nodes=null;
+  if(!SND.ctx) return;
+  var t=SND.ctx.currentTime;
+  n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value,t);
+  n.g.gain.linearRampToValueAtTime(0,t+0.9);
+  [n.o1,n.o2,n.o3,n.lfo].forEach(function(o){ try{ o.stop(t+1.0); }catch(e){} });
+}
+function droneUpdate(){
+  if(!G||!G.running||G.over){ droneStop(); return; }
+  var tk=cityById('tokyo');
+  var over=G.enemies.some(function(e){ return !e.gone&&distTo(e.x,e.y,tk.x,tk.y)<58; });
+  if(over) droneStart(); else droneStop();
 }
 function sndRadio(){ // studio cue: chime + a breath of static before the announcer
   tone(880,0.18,'sine',0.12,0); tone(1174,0.22,'sine',0.10,0.16); noiseBurst(0.35,0.05,0.4,1200);
@@ -1278,7 +1414,7 @@ function renderAA(){
   if(!G){ box.innerHTML='<p class="note">作戦開始後に表示される。</p>'; return; }
   G.aa.forEach(function(a){
     var div=document.createElement('div'); div.className='unit';
-    div.innerHTML='<div class="uh"><b>'+a.name+'</b><span>'+a.status+'</span></div><p>陣地：'+a.place+' ／ 有効射程圏 地図参照</p>';
+    div.innerHTML='<div class="uh"><b>'+a.name+'</b>'+(a.firing?'<span class="aa-firing">射撃中</span>':'<span>'+a.status+'</span>')+'</div><p>陣地：'+a.place+' ／ 有効射程圏 地図参照</p>';
     var row=document.createElement('div'); row.className='row';
     function mk(label, st){ var b=document.createElement('button'); b.className='btn small'+(a.status===st?' active':''); b.textContent=label; b.disabled=!G.running; b.onclick=function(){ a.status=st; log(a.name+'（'+a.place+'）'+st+'。'); renderAA(); }; return b; }
     row.appendChild(mk('待機','待機')); row.appendChild(mk('警戒態勢','警戒態勢')); row.appendChild(mk('射撃準備完了','射撃準備完了'));
@@ -1295,10 +1431,11 @@ function renderSensors(){
     html+='<li>'+b.name+'（'+b.line+'）：'+(alive? '警戒中 ― 目視範囲 約'+Math.round(sc.picketRange*0.9)+'km相当':'<b style="color:#e08a80">通信途絶 ― 以後の報告なし</b>')+'</li>';
   });
   RADARS.forEach(function(r){
-    html+='<li>'+r.name+'（'+r.equip+'）：稼働中 ― 電探・乙として高度測定 可'+(r.height?'（タチ20号 ― 乙の中では誤差が小さい）':'（誤差あり）')+'</li>';
+    html+='<li>'+r.name+'（'+r.equip+'）：'+(radarOutageActive(sc)? '<b style="color:#e08a80">悪天候のため停止中 ― 報告なし</b>' : '稼働中 ― 電探・乙として高度測定 可'+(r.height?'（タチ20号 ― 乙の中では誤差が小さい）':'（誤差あり）'))+'</li>';
   });
   html+='<li><b>高度を探知できるのは電探・乙のみ</b> ― 甲・監視艇は高度を測れない。監視哨は目視できた場合のみ目測する。乙の高度は誤差（±）付きで情報標示盤・敵情に表示され、迎撃高度の判断材料になる</li>';
-  if(sc.dark&&sc.badWx) html+='<li><b style="color:#e08a80">夜間＋荒天 ― 電波警戒機は著しく不正確／一部稼働せず</b>：乙は探知距離が約半分・報告間隔は約3倍・航跡は大きく乱れ途切れ、<b>高度測定も不能</b>。勝浦・千倉の移動式基地は稼働せず、甲の警戒線も通過の約半分を取りこぼす。監視哨・監視艇が頼り</li>';
+  if(radarOutageActive(sc)) html+='<li><b style="color:#e08a80">悪天候のため電波警戒機（甲・乙）は全面的に停止中</b> ― 警戒線の通過も、乙の航跡・高度も一切入らない。監視艇と監視哨だけが頼り</li>';
+  else if(sc.dark&&sc.badWx) html+='<li><b style="color:#e08a80">夜間＋荒天 ― 電波警戒機は著しく不正確／一部稼働せず</b>：乙は探知距離が約半分・報告間隔は約3倍・航跡は大きく乱れ途切れ、<b>高度測定も不能</b>。勝浦・千倉の移動式基地は稼働せず、甲の警戒線も通過の約半分を取りこぼす。監視哨・監視艇が頼り</li>';
   else if(sc.badWx) html+='<li>荒天 ― 電探の誤差は増大（誤差係数 '+sc.radarErr+'）。<b>電探・乙の高度は測定不能になることが多く、測れても誤差が非常に大きい（±2600m以上）</b> ― 迎撃高度は幅を持って判断せよ</li>';
   else html+='<li>電探・乙の高度測定 ― 荒天でない場合は誤差付きで測れる（目安：通常 ±1100m前後、銚子・タチ20号は ±650m前後。曇天・内陸・小型機ではさらに大きい）</li>';
   html+='<li>出撃制限：'+(sc.dark? '夜間は夜間戦闘機（第53戦隊・二式複座）のみ発進可。' : '昼間は全戦隊が発進可。')+(sc.badWx? '荒天のため同時に飛ばせるのは'+maxAirborne(sc)+'個戦隊まで。' : (sc.airLimit!=null&&sc.airLimit<4? '曇天のため同時に飛ばせるのは'+maxAirborne(sc)+'個戦隊まで。':''))+'燃料は上昇・交戦で速く減り（滞空 約45〜70分）、着陸後は補給・整備に約16分</li>';
@@ -1522,8 +1659,13 @@ function doBroadcast(){
   G.broadcasts.push(bc); G.manuscript=null;
   if(!threat) G.falseBroadcasts++;
   sndRadio();
-  var body= m.err>40? '「敵大編隊、'+dname+'方面へ接近中。機数・高度は未だ不明。各員は警報に注意されたい」 ― 概略の第一報である'
-    : '「敵編隊'+(m.countLo!=null? m.countLo+'〜'+m.countHi+'機':'')+'、'+dname+'方面へ接近中'+(m.alt!=null? '、高度 '+fmtAltErr(m.alt,m.altErr):'')+'。住民は避難の準備を整えられたい」';
+  // The broadcast copy itself is period bungo （文語体・カタカナ交じり), as
+  // the real 東部軍管区情報 went out over NHK: terse and imperative —
+  // ニ接近シツツアリ、警戒ヲ要ス、注意スベシ. Kept short and plain enough
+  // to follow at a glance; only the on-air text changes style, the room's
+  // own log framing around it stays as it was.
+  var body= m.err>40? '「敵大編隊、'+dname+'方面ニ接近シツツアリ。機数・高度ハ未ダ判明セズ。各地、警戒ヲ要ス」 ― 概略の第一報である'
+    : '「敵編隊'+(m.countLo!=null? m.countLo+'〜'+m.countHi+'機':'')+'、'+dname+'方面ニ接近シツツアリ'+(m.alt!=null? '、高度 '+fmtAltErr(m.alt,m.altErr):'')+'。住民ハ避難ノ準備ヲ整エ、続報ニ注意スベシ」';
   log('<span class="src-tag">放送室</span>日本放送協会 <b>「東部軍管区情報」</b> 放送開始 ― '+body+(threat?'':' ― ただし同地区へ接近中の敵編隊は確認されず、空振りの恐れ。'), threat?'warn':'bad');
   renderBroadcast(); renderRoom();
 }
@@ -1595,13 +1737,19 @@ function drawMap(){
   var fj=LL(138.727,35.360);
   ctx.fillStyle='rgba(230,223,194,0.7)'; ctx.beginPath(); ctx.moveTo(fj[0]-13,fj[1]+8); ctx.lineTo(fj[0],fj[1]-12); ctx.lineTo(fj[0]+13,fj[1]+8); ctx.closePath(); ctx.fill();
   ctx.font='10px sans-serif'; ctx.fillText('富士山',fj[0]+16,fj[1]+2);
-  // weather overlay for scenario 2
-  if(G&&G.scen.badWx){ ctx.fillStyle='rgba(200,200,200,0.07)'; for(var i=0;i<7;i++){ ctx.beginPath(); ctx.ellipse(120+i*110,90+(i%3)*150,120,42,0,0,Math.PI*2); ctx.fill(); } }
   // AA ranges + units
   if(G) G.aa.forEach(function(a){
-    ctx.strokeStyle=a.status==='射撃準備完了'?'rgba(180,80,60,0.55)':'rgba(140,160,175,0.30)';
-    ctx.beginPath(); ctx.arc(a.x,a.y,a.range,0,Math.PI*2); ctx.stroke();
+    // while a battery is firing its range circle burns bright and its
+    // position flashes with the guns (blink phase from the wall clock,
+    // so it flickers in real time, not in game minutes)
+    ctx.strokeStyle=a.firing?'rgba(255,90,60,0.85)':(a.status==='射撃準備完了'?'rgba(180,80,60,0.55)':'rgba(140,160,175,0.30)');
+    ctx.lineWidth=a.firing?2:1;
+    ctx.beginPath(); ctx.arc(a.x,a.y,a.range,0,Math.PI*2); ctx.stroke(); ctx.lineWidth=1;
     ctx.fillStyle='#8fa5b5'; ctx.fillRect(a.x-5,a.y-5,10,10);
+    if(a.firing&&(Math.floor(Date.now()/350)%2===0)){
+      ctx.fillStyle='#ffd9a0'; ctx.shadowColor='#ff9a3c'; ctx.shadowBlur=13;
+      ctx.beginPath(); ctx.arc(a.x,a.y,6.5,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
+    }
     ctx.fillStyle='#cfd6da'; ctx.font='10px sans-serif'; ctx.fillText(a.name.replace('高射',''),a.x+8,a.y-6);
   });
   // --- sensor network (historical layout) ---
@@ -1778,7 +1926,7 @@ function drawOtsuBoard(){
   CITIES.forEach(function(city){ var a=fromMain(city.x,city.y); c.beginPath(); c.arc(a[0],a[1],4,0,Math.PI*2); c.fill(); c.fillText(city.name,a[0]+7,a[1]+3); });
   RADARS.forEach(function(r){
     var a, rng=null;
-    if(r.offmap){ a=P2(139.79,33.12); rng=118; } else { a=fromMain(r.x,r.y); }
+    if(r.offmap){ a=P2(139.79,33.12); rng=118; } else { a=fromMain(r.x,r.y); rng=Math.round(r.range*0.59); }
     if(rng){ c.strokeStyle='rgba(127,176,201,0.20)'; c.beginPath(); c.arc(a[0],a[1],rng,0,Math.PI*2); c.stroke(); }
     c.fillStyle='#7fb0c9'; c.save(); c.translate(a[0],a[1]); c.rotate(Math.PI/4); c.fillRect(-4,-4,8,8); c.restore();
     c.fillStyle='#bcd2de'; c.font='9px sans-serif'; c.fillText(r.offmap?'八丈島 電探（タチ6号）':r.name.replace('電探基地',''),a[0]+7,a[1]-5);
@@ -1988,7 +2136,7 @@ function applyReport(rep){
     it.src.post=true; it.lastSrc=rep.name;
     G.lampLit[rep.name]=G.t+9; sndLamp();
     setIntelErr(e,12);
-    log('<span class="src-tag">監視哨</span>'+rep.name+' 直通電話：'+(e.small?'敵小型機':'敵大型機（B-29）')+' '+it.countLo+'〜'+it.countHi+'機を目視確認。高度 '+fmtAltErr(it.alt,it.altErr)+' と目測。'+(e.retreating?'投弾を終えた編隊が内陸を回り込んで帰投中 ― その動きを追跡中。':'進路は正確に追跡中。'),'good');
+    log('<span class="src-tag">監視哨</span>'+rep.name+' 直通電話：'+(e.small?'敵小型機':'敵大型機（B-29）')+' '+it.countLo+'〜'+it.countHi+'機を目視確認。高度 '+fmtAltErr(it.alt,it.altErr)+' と目測。'+(e.retreating?'投弾を終えた編隊が内陸を回り込んで帰投中 ― その動きを追跡中。':(e.loiter&&e.loiter.active?'千葉沖で旋回を続けている模様 ― 方位が定まらず、進路は読めない。':'進路は正確に追跡中。')),'good');
     }
   }
   // information board: write this report into the source's own cell (six fields, unknown stays unknown)
@@ -2013,6 +2161,7 @@ function checkSensors(e){
   // for. Boats, the Ko fence and the radars stay silent for it.
   var returning=(e.bombed||e.retreating);
   if(!returning){
+  var rDead=radarOutageActive(sc); // bad-weather radar blackout (manual toggle): sections 2–3 stay silent
   // 1) picket boats — earliest, one report per boat per formation
   BOATS.forEach(function(b){
     var bs=G.boats.filter(function(z){return z.id===b.id})[0];
@@ -2020,7 +2169,7 @@ function checkSensors(e){
     if(distTo(e.x,e.y,b.x,b.y)<sc.picketRange){ e.boatRep[b.id]=true; scheduleReport(3,{type:'boat', eid:e.id, name:b.name+'（'+b.line+'）', boatId:b.id}); }
   });
   // 2) radar Ko fence crossing
-  if(!e.koRep){
+  if(!e.koRep&&!rDead){
     for(var i=0;i<KO_POINTS.length-1;i++){
       if(segDist(e.x,e.y,KO_POINTS[i][0],KO_POINTS[i][1],KO_POINTS[i+1][0],KO_POINTS[i+1][1])<7){
         e.koRep=true;
@@ -2046,7 +2195,7 @@ function checkSensors(e){
   // reach barely half as far and report only every ~18 minutes.
   var storm=radarStorm(sc);
   var radarGap=6+Math.round((rfR-1)*4)+(storm?12:0);
-  if(G.t-e.lastRadar>=radarGap){
+  if(!rDead&&G.t-e.lastRadar>=radarGap){
     for(var j=0;j<RADARS.length;j++){
       var r=RADARS[j];
       if(storm&&(r.id==='r_katsuura'||r.id==='r_chikura')) continue; // off the air in a night storm
@@ -2157,6 +2306,7 @@ function tick(){
     var e={ id:'e'+G.t+'_'+w.target, label:w.label, x:w.from[0], y:w.from[1],
       vx:dx/len*speed, vy:dy/len*speed, speed:speed, target:w.target, count:w.count,
       wps: w.wps? w.wps.map(function(p){return [p[0],p[1]];}) : null,
+      loiter: w.loiter? {cx:w.loiter.cx, cy:w.loiter.cy, r:w.loiter.r, left:w.loiter.left, active:false, ang:0} : null,
       reportCount:null, reportAlt:null,
       small:!!w.small, returnInland:!!w.returnInland, returnWps:null, gone:false,
       alt: w.small? Math.min(sc.enemyAlt,3000) : sc.enemyAlt, errX:Math.cos(ang)*(w.small?115:95), errY:Math.sin(ang)*(w.small?115:95),
@@ -2185,16 +2335,33 @@ function tick(){
       if(e.x<-70||e.x>960||e.y<-70||e.y>980) e.gone=true;
       return;
     }
-    // irregular routes: fly the waypoint legs in order, then turn for the target
-    if(e.wps&&e.wps.length){
-      if(distTo(e.x,e.y,e.wps[0][0],e.wps[0][1])<20) e.wps.shift();
-      var tp=(e.wps&&e.wps.length)? e.wps[0] : null;
-      var tt=cityById(e.target);
-      var gx=tp? tp[0]:tt.x, gy=tp? tp[1]:tt.y;
-      var gl=Math.sqrt((gx-e.x)*(gx-e.x)+(gy-e.y)*(gy-e.y))||1;
-      e.vx=(gx-e.x)/gl*e.speed; e.vy=(gy-e.y)/gl*e.speed;
+    // holding pattern (Chiba-offshore orbit): once the formation reaches
+    // its holding centre it flies a circle there until the loiter time runs
+    // out. Velocity follows the tangent, so every sensor report shows the
+    // bearing swinging — the room sees it circling, never its next move.
+    var holding=false;
+    if(e.loiter){
+      var L=e.loiter;
+      if(!L.active && distTo(e.x,e.y,L.cx,L.cy)<26){ L.active=true; L.ang=Math.atan2(e.y-L.cy,e.x-L.cx); }
+      if(L.active&&L.left>0){
+        L.ang+=e.speed/L.r;
+        var nx=L.cx+Math.cos(L.ang)*L.r, ny=L.cy+Math.sin(L.ang)*L.r;
+        e.vx=nx-e.x; e.vy=ny-e.y;
+        e.x=nx; e.y=ny; L.left--; holding=true;
+      } else if(L.active){ e.loiter=null; }
     }
-    e.x+=e.vx; e.y+=e.vy;
+    if(!holding){
+      // irregular routes: fly the waypoint legs in order, then turn for the target
+      if(e.wps&&e.wps.length){
+        if(distTo(e.x,e.y,e.wps[0][0],e.wps[0][1])<20) e.wps.shift();
+        var tp=(e.wps&&e.wps.length)? e.wps[0] : null;
+        var tt=cityById(e.target);
+        var gx=tp? tp[0]:tt.x, gy=tp? tp[1]:tt.y;
+        var gl=Math.sqrt((gx-e.x)*(gx-e.x)+(gy-e.y)*(gy-e.y))||1;
+        e.vx=(gx-e.x)/gl*e.speed; e.vy=(gy-e.y)/gl*e.speed;
+      }
+      e.x+=e.vx; e.y+=e.vy;
+    }
     var tgt=cityById(e.target);
     if(distTo(e.x,e.y,tgt.x,tgt.y)<16 && !e.bombed){ resolveBombing(e); }
   });
@@ -2203,7 +2370,10 @@ function tick(){
   processFireReports();
   G.enemies.forEach(function(e){ checkSensors(e); });
   checkFriendlyPosts();
-  G.enemies.forEach(function(e){ if(e.detected&&e.intel.src.radar&&!e.bombed&&G.t-(e.lastTrack||-99)>=3){ pushTrack(e); } });
+  // Otsu track lamps are plotted every 5 minutes (was 3): at 3 the lamps ran
+  // together into a solid smear on the long southern approach; at 5 the route
+  // — and a holding formation's circle off Chiba — stays readable lamp by lamp.
+  G.enemies.forEach(function(e){ if(e.detected&&e.intel.src.radar&&!e.bombed&&G.t-(e.lastTrack||-99)>=5){ pushTrack(e); } });
   // broadcast manuscript arrives by runner after ~2 minutes
   if(G.manuscript&&!G.manuscript.ready&&G.t>=G.manuscript.readyAt){
     G.manuscript.ready=true; sndPhone();
@@ -2294,6 +2464,18 @@ function tick(){
   });
   // early alert cost accrues: air-raid alert with target >50min away
   // (handled at bombing resolution via lead time)
+  // AA batteries engage any unbombed formation inside their range circle:
+  // while a battery fires, its row shows a blinking 射撃中 and its map
+  // circle burns bright with muzzle flashes (see renderAA / drawMap).
+  var aaChanged=false;
+  G.aa.forEach(function(a){
+    var firing=G.enemies.some(function(e){ return !e.gone&&!e.bombed&&distTo(e.x,e.y,a.x,a.y)<a.range; });
+    if(firing&&!a.firing) log(a.name+'（'+a.place+'）射撃開始 ― 圏内の敵編隊に弾幕射撃。','warn');
+    if(firing!==!!a.firing) aaChanged=true;
+    a.firing=firing;
+  });
+  if(aaChanged) renderAA();
+  droneUpdate(); // the bombers' low drone over Tokyo, while they are overhead
   updateHUD(); drawMap();
   // end condition
   // The operation ends once every formation has bombed AND withdrawn off
@@ -2591,7 +2773,7 @@ function buildNewspaper(total, score, prodTotal, grade){
 }
 
 function finishGame(){
-  G.over=true; G.running=false; clearInterval(timer); timer=null;
+  G.over=true; G.running=false; clearInterval(timer); timer=null; droneStop();
   $('pauseBtn').disabled=true;
   log('全梯団の来襲終了。各地区の被害報告を取りまとめよ。','warn');
   var total=Math.round(G.damage);
@@ -2655,6 +2837,7 @@ $('startBtn').addEventListener('click',function(){
 $('pauseBtn').addEventListener('click',function(){
   if(!G) return;
   G.running=!G.running;
+  if(!G.running) droneStop(); // the drone hangs on the live sky; paused, it falls silent (droneUpdate restarts it on resume)
   this.textContent=G.running?'一時停止':'作戦再開';
   var mp=$('mPauseBtn'); if(mp) mp.textContent=this.textContent;
 });
