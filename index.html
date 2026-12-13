@@ -1681,14 +1681,18 @@ function bcSpeechText(text){ // the text handed to the speech synthesiser.
   // とうだん (voices otherwise say とうたま) and 遁走 is read とんそう,
   // so a withdrawing enemy is announced 「〜へとんそうちゅう」。会敵迎撃戦闘中
   // (a squadron in contact and fighting) is read
-  // かいてきげいげきせんとうちゅう — the kanji stays as-is on screen and
+  // かいてきげいげきせんとう、ちゅう — the kanji stays as-is on screen and
   // in the log; only the spoken copy is converted, exactly like the
-  // readings above. 会敵失敗 keeps its plain reading かいてきしっぱい:
+  // readings above. The 中 of 戦闘中 and 射撃中 is ALWAYS set off as its
+  // own phrase — 「せんとう、ちゅう」「しゃげき、ちゅう」 — because run
+  // into the preceding kana (せんとうちゅう) the voice slurs it and the
+  // ちゅう is lost; broken out after 、 it is articulated distinctly as
+  // ちゅう every time. 会敵失敗 keeps its plain reading かいてきしっぱい:
   // it is converted first, before the bare 会敵 rule can touch it.
   // 目下射撃中 (an AA battery firing right now) is read
-  // もっかしゃげきちゅう — 目下 on its own is too easily read もくか,
+  // もっかしゃげき、ちゅう — 目下 on its own is too easily read もくか,
   // so the whole phrase is spelled out, and a bare 射撃中 is likewise
-  // fixed to しゃげきちゅう.
+  // fixed to しゃげき、ちゅう.
   if(!text) return text;
   var s=String(text);
   s=s.replace(/第(\d+)梯団/g,function(_,d){ return 'だい'+numJa(parseInt(d,10))+'ていだん'; });
@@ -1707,10 +1711,10 @@ function bcSpeechText(text){ // the text handed to the speech synthesiser.
   s=s.replace(/遁走/g,'とんそう');
   s=s.replace(/侵入せる/g,'しんにゅうせる');
   s=s.replace(/会敵失敗/g,'かいてきしっぱい');
-  s=s.replace(/会敵迎撃戦闘中/g,'かいてきげいげきせんとうちゅう');
-  s=s.replace(/会敵/g,'かいてきげいげきせんとうちゅう');
-  s=s.replace(/目下射撃中/g,'もっかしゃげきちゅう');
-  s=s.replace(/射撃中/g,'しゃげきちゅう');
+  s=s.replace(/会敵迎撃戦闘中/g,'かいてきげいげきせんとう、ちゅう');
+  s=s.replace(/会敵/g,'かいてきげいげきせんとう、ちゅう');
+  s=s.replace(/目下射撃中/g,'もっかしゃげき、ちゅう');
+  s=s.replace(/射撃中/g,'しゃげき、ちゅう');
   return s;
 }
 function speakBroadcast(text){ // reads the on-screen manuscript text aloud
@@ -1811,7 +1815,7 @@ function speakEvent(text){
 // ---- Contact speech: when a squadron meets the enemy — whether it was
 // led to an ordered intercept point or found the formation by its own
 // search （自動索敵） — the room hears 「〇〇戦隊、会敵迎撃戦闘中」
-// (read かいてきげいげきせんとうちゅう, via bcSpeechText). This does
+// (read かいてきげいげきせんとう、ちゅう, via bcSpeechText). This does
 // NOT go through speakEvent:
 // that throttle drops any second event within five real seconds, which
 // would swallow a second squadron making contact in the same minute.
