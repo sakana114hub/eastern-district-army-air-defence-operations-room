@@ -3360,15 +3360,43 @@ function finishGame(){
   var prodAlert=Math.round(G.prodLoss), prodBc=Math.round(G.earlyCost);
   var prodTotal=prodAlert+prodBc;
   var score=total+prodTotal;
+  // Enemy attrition: the assessment no longer judges damage alone.
+  // totalEnemy is the full strength that came in — the spawn queue's
+  // counts, which already include the manual size/scale adjustments;
+  // fall back to summing what each formation still has plus what it lost.
+  var totalEnemy=0;
+  if(G.spawnQueue&&G.spawnQueue.length) G.spawnQueue.forEach(function(w){ totalEnemy+=w.count||0; });
+  if(!totalEnemy&&G.enemies&&G.enemies.length) G.enemies.forEach(function(e){ totalEnemy+=(e.count||0)+(e.losses||0); });
+  var kills=G.kills||0;
+  var attritionRate= totalEnemy>0? kills/totalEnemy : 0;
+  var attritionPct= Math.round(attritionRate*1000)/10;
+  var attritionPctTxt= (attritionPct%1===0? String(Math.round(attritionPct)) : String(attritionPct));
+  // Attrition credit: 150 per 100% attrition (10% ≈ 15, 20% ≈ 30),
+  // capped at 55 so damage still matters. The grade is judged on the
+  // combined loss MINUS this credit, so shooting the raid down counts
+  // even when some bombs still fell.
+  var attritionCredit= Math.min(55, Math.round(attritionRate*150));
+  var evalScore= Math.max(0, score-attritionCredit);
   // counterfactual hints
   var rows=G.results.map(function(r){
     return '<tr><td>'+r.city+'</td><td class="num">'+r.count+'機</td><td class="num">'+r.losses+'機</td><td class="num">'+r.dmg+'</td><td style="font-size:11.5px">'+r.alertNote+'<br>'+r.bcNote+'<br>'+r.fightNote+'<br>'+r.aaNote+'</td></tr>';
   }).join('');
   var grade, verdict;
-  if(score<=28&&G.kills>=10){ grade='甲 ― 防空成功'; verdict='警報・迎撃・高射の連携が機能した。被害は想定を大きく下回る。'; }
-  else if(score<=55){ grade='乙 ― 損害軽微ならずも防戦成立'; verdict='主要目標への集中投弾は防げたが、警報の遅れた地区、迎撃の届かなかった編隊が被害を広げた。'; }
-  else if(score<=95){ grade='丙 ― 被害大'; verdict='判断の遅れがそのまま被害となった。警報のタイミングと迎撃点の選定を復習せよ。'; }
+  if(evalScore<=28){ grade='甲 ― 防空成功'; verdict= attritionRate>=0.12? '警報・迎撃・高射の連携が機能し、敵に大きな損耗を与えた。被害は想定を大きく下回る。' : '警報・迎撃・高射の連携が機能した。被害は想定を大きく下回る。'; }
+  else if(evalScore<=42&&attritionRate>=0.18){ grade='甲 ― 防空成功'; verdict='被害は小さくはないが、敵損耗率 '+attritionPctTxt+'% は極めて大きく、敵編隊は大きな打撃を受けて遁走した。損耗の大きさを重く見て甲と評価する。'; }
+  else if(evalScore<=55){ grade='乙 ― 損害軽微ならずも防戦成立'; verdict='主要目標への集中投弾は防げたが、警報の遅れた地区、迎撃の届かなかった編隊が被害を広げた。'; }
+  else if(evalScore<=72&&attritionRate>=0.18){ grade='乙 ― 損害軽微ならずも防戦成立'; verdict='被害は大きかったが、敵損耗率 '+attritionPctTxt+'% の戦果がそれを補った。敵は多大な代償を払って投弾したのであり、防戦は成立したと評価する。'; }
+  else if(evalScore<=95){ grade='丙 ― 被害大'; verdict='判断の遅れがそのまま被害となった。警報のタイミングと迎撃点の選定を復習せよ。'; }
+  else if(attritionRate>=0.23){ grade='丙 ― 被害大'; verdict='被害は甚大だが、敵損耗率 '+attritionPctTxt+'% と敵にも甚大な損耗を与えた。防空が崩壊したとは言えず、迎撃の敢闘は評価される。'; }
   else { grade='丁 ― 防空崩壊に近い'; verdict='敵はほぼ妨害なく投弾した。作戦室の存在意義が問われる結果である。'; }
+  if(attritionCredit>0){
+    if(attritionRate>=0.25) verdict+=' 敵損耗は '+kills+'機／来襲 '+totalEnemy+'機（損耗率 '+attritionPctTxt+'%）― 極めて大きな戦果であり、評価控除 '+attritionCredit+' が大きく効いた。この損耗は敵の次回作戦をも鈍らせる。';
+    else if(attritionRate>=0.15) verdict+=' 敵損耗は '+kills+'機／来襲 '+totalEnemy+'機（損耗率 '+attritionPctTxt+'%）― 大きな戦果として評価控除 '+attritionCredit+' を適用した。';
+    else if(attritionRate>=0.08) verdict+=' 敵損耗は '+kills+'機／来襲 '+totalEnemy+'機（損耗率 '+attritionPctTxt+'%）― 戦果として評価控除 '+attritionCredit+' を適用した。';
+    else verdict+=' 敵損耗は '+kills+'機／来襲 '+totalEnemy+'機（損耗率 '+attritionPctTxt+'%）― 小さくはない戦果として評価控除 '+attritionCredit+' を適用した。';
+  } else if(totalEnemy>0){
+    verdict+=' 敵損耗は 0機／来襲 '+totalEnemy+'機（損耗率 0%）― 敵に損耗を与えられなかった分、評価控除はない。迎撃で敵を減らすことも防空の評価に入る。';
+  }
   if(prodTotal>=18) verdict+=' ただし生産停滞が重い（'+prodTotal+'）。警報を早く・長く出し続けた分、工場が止まり続けた ― 被害軽減と生産維持の釣り合いを欠いた。次は発令を遅らせ、梯団が過ぎたら速やかに解除せよ。';
   else if(prodTotal>=8) verdict+=' 生産停滞 '+prodTotal+' が評価を押し下げた。警報の早さと被害軽減の釣り合いが次回の課題である。';
   else if(prodTotal>0) verdict+=' 生産停滞は '+prodTotal+' と小さく抑えた。警報の時機の判断が効いている。';
@@ -3379,9 +3407,9 @@ function finishGame(){
   var rep=$('report');
   rep.innerHTML='<h3>戦闘詳報</h3><div class="sub">'+G.scen.name+' ／ '+G.scen.timeLabel+' ― 東部軍管区司令部</div>'+
     '<table><tr><th>投弾目標</th><th class="num">投弾機数</th><th class="num">事前喪失</th><th class="num">被害指数</th><th>判断の影響（詳報）</th></tr>'+rows+'</table>'+
-    '<div class="kv mt"><div><span>総被害指数</span><b>'+total+'</b></div><div><span>生産停滞指数（過早・過長の警報 '+prodAlert+'／過早な放送等 '+prodBc+'）</span><b>'+prodTotal+'</b></div><div><span>総合損失（被害＋生産停滞）― 評価はこれで決まる</span><b>'+score+'</b></div><div><span>撃墜・撃破 合計</span><b>'+G.kills+'機</b></div></div>'+
-    '<div class="verdict"><b>参謀評価：'+grade+'</b><br>'+verdict+'<br><span style="color:var(--ink-dim)">評価は被害指数に生産停滞指数を加えた総合損失で決まる。警報は早ければ避難が進んで被害は減るが、発令中は管内の工場が止まり生産停滞が積み上がる ― 早さと被害軽減の釣り合いが判断の要点である。被害指数そのものは、警報のリードタイム、高射砲の射撃準備、戦闘機の会敵時間・撃墜数から算出された。</span></div>'+
-    buildNewspaper(total, score, prodTotal, grade)+
+    '<div class="kv mt"><div><span>総被害指数</span><b>'+total+'</b></div><div><span>生産停滞指数（過早・過長の警報 '+prodAlert+'／過早な放送等 '+prodBc+'）</span><b>'+prodTotal+'</b></div><div><span>総合損失（被害＋生産停滞）</span><b>'+score+'</b></div><div><span>敵損耗 ― 撃墜・撃破 '+kills+'機 ／ 来襲 '+totalEnemy+'機</span><b>'+attritionPctTxt+'%</b></div><div><span>損耗による評価控除（損耗率×150、上限55）</span><b>－'+attritionCredit+'</b></div><div><span>評価損失（総合損失－損耗控除）― 評価はこれで決まる</span><b>'+evalScore+'</b></div></div>'+
+    '<div class="verdict"><b>参謀評価：'+grade+'</b><br>'+verdict+'<br><span style="color:var(--ink-dim)">評価は被害指数に生産停滞指数を加えた総合損失から、敵損耗率に応じた控除を差し引いた評価損失で決まる。損耗率10%で控除15、20%で控除30（上限55）― 敵を多く落とすほど、同じ被害でも評価は上がる。警報は早ければ避難が進んで被害は減るが、発令中は管内の工場が止まり生産停滞が積み上がる ― 早さと被害軽減の釣り合いが判断の要点である。被害指数そのものは、警報のリードタイム、高射砲の射撃準備、戦闘機の会敵時間・撃墜数から算出された。</span></div>'+
+    buildNewspaper(total, evalScore, prodTotal, grade)+
     '<div class="flex mt"><button class="btn" onclick="location.reload()">作戦室を閉じ、最初からやり直す</button></div>';
   rep.classList.add('show');
   rep.scrollIntoView({behavior:'smooth'});
