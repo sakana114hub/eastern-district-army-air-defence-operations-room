@@ -1399,10 +1399,10 @@ function sndPhone(){ // telephone bell "ジリリリ": a black bakelite phone's
 // formation leaves the capital's sky or is gone. Two detuned low saws and
 // a sine partial through a lowpass, with a slow amplitude throb for the
 // unsynchronised engines. The level is deliberately weighty — a heavy,
-// room-filling rumble (base 0.095, throbbing ±0.030, so it peaks near
-// 0.125) — yet still held under the buzzer (0.19) and the siren (0.17)
-// so reports and alerts stay on top of it; it runs through the master
-// gain, so the 音響 toggle silences it too.
+// room-filling rumble (base 0.14, throbbing ±0.042, so it peaks near
+// 0.18) — pushed up at the operator's request so the bombers overhead
+// dominate the room; it still runs through the master gain, so the 音響
+// toggle silences it too.
 var DRONE={nodes:null};
 function droneStart(){
   if(!SND.ctx||DRONE.nodes) return;
@@ -1413,9 +1413,9 @@ function droneStart(){
   var og=SND.ctx.createGain(); og.gain.value=0.65; o3.connect(og);
   var f=SND.ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=280; f.Q.value=0.4;
   var g=SND.ctx.createGain(); g.gain.value=0;
-  g.gain.linearRampToValueAtTime(0.095,t+1.4);
+  g.gain.linearRampToValueAtTime(0.14,t+1.4);
   var lfo=SND.ctx.createOscillator(); lfo.type='sine'; lfo.frequency.value=1.15;
-  var lg=SND.ctx.createGain(); lg.gain.value=0.030;
+  var lg=SND.ctx.createGain(); lg.gain.value=0.042;
   lfo.connect(lg); lg.connect(g.gain);
   o1.connect(f); o2.connect(f); og.connect(f); f.connect(g); g.connect(SND.master);
   o1.start(t); o2.start(t); o3.start(t); lfo.start(t);
