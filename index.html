@@ -923,28 +923,59 @@ function climbRateAt(f, alt){
 }
 function climbEta(f){ return Math.max(0, climbTimeTo(f,f.targetAlt)-climbTimeTo(f,f.alt)); }
 // ============ Sortie availability ============
-// There is NO cap on simultaneous sorties, and night / bad weather no
-// longer restrict which squadrons may take off: every squadron that can
-// actually fly may launch, at any time, in any number. A squadron is
-// unavailable only when it physically cannot go up — already airborne,
-// on its way home, in refuelling / maintenance after landing, or out of
-// fuel. (Night and bad weather still degrade detection, accuracy and
-// combat effectiveness elsewhere; they just never block a launch.)
+// In normal (daytime, fair) conditions there is NO cap on simultaneous
+// sorties: every squadron that can actually fly may launch, in any
+// number. Two conditions DO restrict launches, and they apply to the
+// 全力出動 button exactly as they apply to a single squadron's 発進：
+//   - Night (sc.dark): only night-fighter squadrons （夜間戦闘機， the
+//     Ki-45 two-seat 第53戦隊） may take off. Day fighters stay grounded.
+//   - Bad weather (sc.badWx): at most WX_SORTIE_LIMIT squadrons may be
+//     airborne at once — taking off and fighting in a storm is limited
+//     to a small standing patrol; the rest wait for a slot to free up.
+// On top of that, a squadron is unavailable whenever it physically
+// cannot go up — already airborne, on its way home, in refuelling /
+// maintenance after landing, or out of fuel.
+var WX_SORTIE_LIMIT=2;
+function isNightFighter(f){ return (f.type||'').indexOf('夜間')>=0; }
+function airborneCount(){
+  if(!G) return 0;
+  return G.fighters.filter(function(g){ return g.status!=='待機'&&g.status!=='帰投中'&&g.status!=='補給中'; }).length;
+}
 function effScen(){ return (G&&G.running)? G.scen : getScenario(scenIdx); }
 function scrambleBlock(f){
   if(f.status==='補給中') return '補給・整備中 ― あと'+Math.max(0,f.refuelLeft||0)+'分は発進不可';
   if(f.status!=='待機') return '出動中 ― 現在は発進できない';
   if(f.fuel<=25) return '燃料不足 ― 補給が必要';
+  var sc=effScen();
+  if(sc.dark&&!isNightFighter(f)) return '夜間 ― 出動できるのは夜間戦闘機のみ（この隊は夜間戦闘機ではない）';
+  if(sc.badWx&&airborneCount()>=WX_SORTIE_LIMIT) return '荒天 ― 出撃数制限中。同時に出動できるのは'+WX_SORTIE_LIMIT+'隊まで（現在 '+airborneCount()+'隊が出動中）';
   return null;
 }
 // 全力出動: launch every squadron that can fly, all at once. Squadrons
-// that are airborne, returning, refuelling or out of fuel are skipped.
+// that are airborne, returning, refuelling or out of fuel are skipped —
+// and so are squadrons held back by the night / bad-weather sortie
+// restrictions (scrambleBlock applies them here too, so 全力出動 never
+// launches more than the conditions allow).
 // Announced once — 「航空隊全力出動」 — instead of a per-squadron call
 // for each launch (the individual launches run silent).
 function scrambleAll(){
   if(!G||!G.running) return;
   var ready=G.fighters.filter(function(f){ return f.status==='待機' && !scrambleBlock(f); });
-  if(!ready.length){ log('全力出動 ― 現在、出動可能な航空隊はない（全隊が出動中・帰投中・補給・整備中）。','warn'); return; }
+  if(!ready.length){
+    var sc=effScen(), why='全隊が出動中・帰投中・補給・整備中';
+    if(sc.dark) why='夜間は夜間戦闘機のみ出動可能で、その隊も現在は出動中・帰投中・補給・整備中';
+    else if(sc.badWx) why='荒天の出撃数制限（同時 '+WX_SORTIE_LIMIT+'隊まで）に達しているか、全隊が出動中・帰投中・補給・整備中';
+    log('全力出動 ― 現在、出動可能な航空隊はない（'+why+'）。','warn'); return;
+  }
+  if(effScen().badWx){
+    // Bad weather: only the free slots under the sortie limit may go up,
+    // even on 全力出動 — the rest stay on the ground and wait their turn.
+    var slots=Math.max(0, WX_SORTIE_LIMIT-airborneCount());
+    if(ready.length>slots){
+      log('全力出動 ― 荒天のため出撃数を制限。同時に出動できるのは'+WX_SORTIE_LIMIT+'隊までとし、残り '+ (ready.length-slots) +'隊は地上待機。','warn');
+      ready=ready.slice(0,slots);
+    }
+  }
   speakJa('航空隊全力出動','event');
   log('全力出動 ― 出動可能な '+ready.length+' 個戦隊、一斉に発進。','warn');
   ready.forEach(function(f){ scramble(f,true); });
@@ -1996,11 +2027,11 @@ function renderFighters(){
   allBtn.textContent='全力出動 ― 出動可能な全航空隊を一斉に発進（'+readyCount+'隊）';
   allBtn.style.cssText='width:100%;margin-bottom:8px;font-weight:700;letter-spacing:.08em';
   allBtn.disabled=!G.running||readyCount===0;
-  allBtn.title='出動中・帰投中・補給・整備中・燃料不足の隊を除き、待機中の全航空隊を一度に発進させる。同時発進数に上限はない';
+  allBtn.title='出動中・帰投中・補給・整備中・燃料不足の隊を除き、待機中の全航空隊を一度に発進させる。通常時は同時発進数に上限なし。夜間は夜間戦闘機のみ、荒天時は同時に出動できるのは'+WX_SORTIE_LIMIT+'隊まで';
   allBtn.onclick=function(ev){ ev.stopPropagation(); scrambleAll(); };
   box.appendChild(allBtn);
   var head=document.createElement('p'); head.className='hint';
-  head.textContent='同時発進数に上限はない。夜間・荒天でも、出動可能な全戦隊が発進できる。'+
+  head.textContent='通常時は同時発進数に上限はない。ただし夜間は夜間戦闘機のみ出動可能、荒天時は同時に出動できるのは'+WX_SORTIE_LIMIT+'隊までに制限される（全力出動も同じ制限内）。'+
     '燃料は上昇・交戦で速く減り、残り約22%で帰還予備として自動帰還。着陸後は補給・整備に約16分かかる。';
   box.appendChild(head);
   // ---- 一括迎撃指示: check several airborne squadrons, then give them
@@ -2124,7 +2155,7 @@ function renderSensors(){
   else html+='<li>警戒機乙の高度測定 ― 荒天でない場合は誤差付きで測れる（目安：通常 ±1100m前後、銚子・タチ20号は ±650m前後。曇天・内陸・小型機ではさらに大きい）</li>';
   html+='<li>警戒機乙は機材の都合で、基地ごとに<b>故障・調整で報告が途絶える</b>ことがある ― その間、その基地からの航跡・高度は入らない。探知そのものを見落とすこともあり、高度も晴天で掴めないことがある</li>';
   html+='<li><b>敵味方の判明は監視哨の目視確認による</b> ― 監視艇・警戒機甲・乙の報告は、判明するまで<b>敵味方不明</b>として上がる。夜間・荒天では目視で確認できる割合が下がり、警戒機乙基地が故障・調整で抜けている間も確認が遅れるため、敵味方不明のままの報告が増える。ただし<b>警戒機甲・乙は作戦開始から約40分を過ぎると、判明していなくてもすべて敵として報告する</b>（監視哨・監視艇の報告は従来どおり）</li>';
-  html+='<li>出撃：同時発進数に上限はなく、夜間・荒天でも出動可能な全戦隊が発進できる。部隊タブの「全力出動」で待機中の全航空隊を一斉に出動させられる（出動中・帰投中・補給・整備中・燃料不足の隊は除く）。燃料は上昇・交戦で速く減り（滞空 約45〜70分）、着陸後は補給・整備に約16分</li>';
+  html+='<li>出撃：通常時は同時発進数に上限はないが、<b>夜間は夜間戦闘機（第53戦隊）のみ出動可能</b>、<b>荒天時は同時に出動できるのは'+WX_SORTIE_LIMIT+'隊まで</b>に制限される。部隊タブの「全力出動」で出動可能な全航空隊を一斉に出動させられるが、夜間・荒天の制限は全力出動にも適用される（出動中・帰投中・補給・整備中・燃料不足の隊は除く）。燃料は上昇・交戦で速く減り（滞空 約45〜70分）、着陸後は補給・整備に約16分</li>';
   html+='<li>警戒機甲 警戒線：'+KO_NAMES+' ― <b>区間ごとに分割して探知</b>し、通過した区間名（例：御前崎―下田）で報告する。通過した区間だけが甲情報盤と情報地図盤で赤く点灯し、消灯時の警戒線は黒。分かるのは区間と通過の有無のみ。<b>甲は高度を測れない</b></li>';
   html+='<li>警戒機乙は<b>内陸部で精度低下</b>（地形反射）― 位置・高度とも粗くなり、航跡は乱れ・途切れ、報告間隔も開く。内陸の追跡は監視哨の目視が要</li>';
   html+='<li>防空監視哨 全'+POSTS.length+'哨：'+(sc.postRange>=50?'目視・聴音とも良好': sc.postRange>=25?'悪天候で目視範囲は半減以下':'夜間 ― 目視ほぼ不能、聴音のみ')+'（有効範囲 約'+Math.round(sc.postRange*0.9)+'km相当）</li>';
@@ -4070,7 +4101,7 @@ $('startBtn').addEventListener('click',function(){
   $('report').classList.remove('show'); $('report').innerHTML='';
   log('作戦開始 ― '+G.scen.name+'。'+G.scen.weather+'。敵高度 約'+G.scen.enemyAlt+'m（高度を探知できるのは警戒機乙のみで、誤差を含む。甲は高度を測れない）。警戒網の報告を待て。','warn');
   log('時間進行は「'+paceNow().label+'」― '+paceNow().desc+'。','warn');
-  log('出動に同時発進数の上限はない ― 夜間・荒天でも、出動可能な全航空隊が発進できる。部隊タブの「全力出動」で一斉に出動させられる。','warn');
+  log('出動制限 ― 通常時は同時発進数に上限はないが、夜間は夜間戦闘機のみ出動可能、荒天時は同時に出動できるのは'+WX_SORTIE_LIMIT+'隊まで。部隊タブの「全力出動」でも制限の範囲内で一斉に出動させられる。','warn');
   if(radarStorm(G.scen)) log('<b>夜間＋荒天 ― 警戒機甲・乙は著しく不正確で、一部は稼働しない。</b>乙の探知距離は約半分、報告は疎らで航跡は乱れる。勝浦・千倉は稼働せず、甲の警戒線も通過を取りこぼす。監視哨・監視艇の報告を頼りに判断せよ。','bad');
   $('startBtn').disabled=true; $('pauseBtn').disabled=false;
   document.querySelectorAll('.scen').forEach(function(x){x.disabled=true});
