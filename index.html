@@ -720,7 +720,7 @@ function buildManualScenario(){
     weather:wxTxt, enemyAlt:enemyAlt, detectRange:detectRange, reportErr:reportErr,
     fighterEff:fighterEff, aaEff:aaEff, bomberAcc:bomberAcc,
     postRange:postRange, picketRange:picketRange, radarErr:radarErr, postAltErr:postAltErr, postCountErr:postCountErr,
-    badWx: wx==='bad', manualSize:size, eventsOn: manualCfg.events!=='off', radarOutage: manualCfg.events!=='off', airLimit: wx==='bad'?2 : wx==='cloudy'?3 : 4,
+    badWx: wx==='bad', manualSize:size, eventsOn: manualCfg.events!=='off', radarOutage: manualCfg.events!=='off',
     desc:'自分で選んだ条件。' };
 }
 var MANUAL_SCEN=buildManualScenario();
@@ -892,21 +892,32 @@ function climbRateAt(f, alt){
   return 1000/Math.max(0.2,(t[seg+1]-t[seg]));
 }
 function climbEta(f){ return Math.max(0, climbTimeTo(f,f.targetAlt)-climbTimeTo(f,f.alt)); }
-// ============ Sortie restrictions (night / bad weather) ============
-// Night: only the designated night-fighter unit may take off — the 53rd
-// Sentai's Ki-45 Kai (二式複座) was the Army's night fighter, fitted for
-// night interception (upward-firing cannon, later oblique armament); the
-// day fighters had no night-fighting equipment or training for it.
-// Bad weather: low cloud, rain and a wet, poor-visibility field mean only a
-// limited number of squadrons can be got airborne at once (airLimit).
+// ============ Sortie availability ============
+// There is NO cap on simultaneous sorties, and night / bad weather no
+// longer restrict which squadrons may take off: every squadron that can
+// actually fly may launch, at any time, in any number. A squadron is
+// unavailable only when it physically cannot go up — already airborne,
+// on its way home, in refuelling / maintenance after landing, or out of
+// fuel. (Night and bad weather still degrade detection, accuracy and
+// combat effectiveness elsewhere; they just never block a launch.)
 function effScen(){ return (G&&G.running)? G.scen : getScenario(scenIdx); }
-function maxAirborne(sc){ sc=sc||effScen(); return sc.airLimit!=null? sc.airLimit : (sc.badWx?2:4); }
-function airborneCount(){ if(!G) return 0; return G.fighters.filter(function(x){return x.status==='上昇中'||x.status==='迎撃中';}).length; }
 function scrambleBlock(f){
-  var sc=effScen();
-  if(sc.dark && f.id!=='f3') return '夜間 ― 発進できるのは夜間戦闘機（第53戦隊・二式複座）のみ。他戦隊は夜間戦闘の装備・訓練がない';
-  if(f.status==='待機' && airborneCount()>=maxAirborne(sc)) return sc.badWx? '荒天 ― 雲低・降雨・視界不良のため、同時に飛ばせるのは'+maxAirborne(sc)+'個戦隊まで。どれかを帰還させてから発進せよ' : '同時に飛ばせる戦隊数の上限に達している';
+  if(f.status==='補給中') return '補給・整備中 ― あと'+Math.max(0,f.refuelLeft||0)+'分は発進不可';
+  if(f.status!=='待機') return '出動中 ― 現在は発進できない';
+  if(f.fuel<=25) return '燃料不足 ― 補給が必要';
   return null;
+}
+// 全力出動: launch every squadron that can fly, all at once. Squadrons
+// that are airborne, returning, refuelling or out of fuel are skipped.
+// Announced once — 「航空隊全力出動」 — instead of a per-squadron call
+// for each launch (the individual launches run silent).
+function scrambleAll(){
+  if(!G||!G.running) return;
+  var ready=G.fighters.filter(function(f){ return f.status==='待機' && !scrambleBlock(f); });
+  if(!ready.length){ log('全力出動 ― 現在、出動可能な航空隊はない（全隊が出動中・帰投中・補給・整備中）。','warn'); return; }
+  speakJa('航空隊全力出動','event');
+  log('全力出動 ― 出動可能な '+ready.length+' 個戦隊、一斉に発進。','warn');
+  ready.forEach(function(f){ scramble(f,true); });
 }
 // Night + bad weather together: the radar chain nearly collapses — heavy
 // rain clutter and night conditions leave some Otsu stations effectively
@@ -931,7 +942,7 @@ function newGame(scenIdx){
     spawnQueue:[], logEl:null, results:[], combatNotes:[],
     pending:[], // reports in transit (wireless / telephone delay)
     fireQueue:[], // delayed on-the-ground reports: bombs seen falling, then fires reported from the target town
-    cityFire:{}, // cityId -> fire level 0..3, drawn as a glow on the map board
+    cityFire:{}, // cityId -> fire level 0..3 — tracked for ground reports / results only; NOT drawn on either map board
     lampLit:{}, lampKind:{}, friendlyCd:{}, boardInfo:{}, koLitUntil:-99, koSegLitUntil:{}, koSegLast:-1, floorLitUntil:-99, lastBoardKey:'',
     broadcasts:[], manuscript:null, falseBroadcasts:0, goodBroadcasts:0,
     boats: BOATS.map(function(b){ return {id:b.id, alive:true, reported:{}}; }),
@@ -1735,7 +1746,10 @@ function speakEvent(text){
 // broadcast (it waits its turn behind one), and it is NOT passed
 // through speakEvent's throttle: an alert is
 // a deliberate order, and every issuance is announced. Cancellation is
-// not read aloud. Silent when the unified 読み上げ switch is off.
+// read aloud too, in the matching form 「千葉地区、千葉地区、空襲警報
+// 解除。」 — the district named twice, then the alert being lifted
+// (警戒警報 or 空襲警報, whichever was in force) and 解除. Silent when
+// the unified 読み上げ switch is off.
 function alertSpeechText(dist, level){
   var d=DISTRICTS.filter(function(x){return x.id===dist})[0];
   if(!d) return '';
@@ -1743,6 +1757,22 @@ function alertSpeechText(dist, level){
   var phrase=/地区$/.test(base)? base : base+'地区';
   var alertName= level===2? '空襲警報' : '警戒警報';
   return phrase+'、'+phrase+'、'+alertName+'発令。';
+}
+function alertCancelSpeechText(dist, prevLevel){
+  var d=DISTRICTS.filter(function(x){return x.id===dist})[0];
+  if(!d) return '';
+  var base=String(d.name).replace(/県$/,'').replace(/都$/,'');
+  var phrase=/地区$/.test(base)? base : base+'地区';
+  var alertName= prevLevel===2? '空襲警報' : '警戒警報';
+  return phrase+'、'+phrase+'、'+alertName+'解除。';
+}
+function speakAlertCancel(dist, prevLevel){
+  if(!TTS.on) return;
+  if(prevLevel!==1&&prevLevel!==2) return;
+  var text=alertCancelSpeechText(dist, prevLevel);
+  if(!text) return;
+  primeSpeech(); // inside the tap on the alert button, so the reading is allowed to speak
+  speakJa(text,'alert',2); // same alert priority as an issuance
 }
 function speakAlert(dist, level){
   if(!TTS.on) return;
@@ -1858,7 +1888,7 @@ function issueAlarm(dist, level){
       if(etaMin>45) log(dname+' ― 最も近い敵編隊の到達まで推定 約'+Math.round(etaMin)+'分。避難は進むが、投弾まで警報を続ければその分だけ工場が止まり、<b>生産停滞として最終評価で減点</b>される。','warn');
     }
   }
-  if(level===0){ a.level=0; a.level1At=null; a.level2At=null; log(dname+' 警報解除。'); }
+  if(level===0){ var prevLevel=a.level; a.level=0; a.level1At=null; a.level2At=null; if(prevLevel===1||prevLevel===2) speakAlertCancel(dist, prevLevel); log(dname+' 警報解除。'); }
   renderAlerts(); renderRoom();
 }
 function cityById(id){ return CITIES.filter(function(c){return c.id===id})[0]; }
@@ -1889,10 +1919,16 @@ function updateFighterUI(){
 function renderFighters(){
   var box=$('fighterBox'); box.innerHTML='';
   if(!G){ box.innerHTML='<p class="note">作戦開始後に表示される。</p>'; return; }
-  var sc=effScen();
+  var readyCount=G.fighters.filter(function(f){ return f.status==='待機' && !scrambleBlock(f); }).length;
+  var allBtn=document.createElement('button'); allBtn.className='btn red'; allBtn.id='scrambleAllBtn';
+  allBtn.textContent='全力出動 ― 出動可能な全航空隊を一斉に発進（'+readyCount+'隊）';
+  allBtn.style.cssText='width:100%;margin-bottom:8px;font-weight:700;letter-spacing:.08em';
+  allBtn.disabled=!G.running||readyCount===0;
+  allBtn.title='出動中・帰投中・補給・整備中・燃料不足の隊を除き、待機中の全航空隊を一度に発進させる。同時発進数に上限はない';
+  allBtn.onclick=function(ev){ ev.stopPropagation(); scrambleAll(); };
+  box.appendChild(allBtn);
   var head=document.createElement('p'); head.className='hint';
-  head.textContent=(sc.dark? '夜間：発進できるのは夜間戦闘機（第53戦隊・二式複座）のみ。' : '')+
-    (sc.badWx? '荒天：同時に飛ばせるのは'+maxAirborne(sc)+'個戦隊まで（雲低・降雨・視界不良）。' : (sc.airLimit!=null&&sc.airLimit<4? '曇天：同時に飛ばせるのは'+maxAirborne(sc)+'個戦隊まで。':''))+
+  head.textContent='同時発進数に上限はない。夜間・荒天でも、出動可能な全戦隊が発進できる。'+
     '燃料は上昇・交戦で速く減り、残り約22%で帰還予備として自動帰還。着陸後は補給・整備に約16分かかる。';
   box.appendChild(head);
   G.fighters.forEach(function(f){
@@ -1917,12 +1953,12 @@ function renderFighters(){
   });
   updateUnitTab();
 }
-function scramble(f){
+function scramble(f, silent){
   var block=scrambleBlock(f);
   if(block){ log(f.name+' 発進不可 ― '+block,'warn'); return; }
   f.status='上昇中'; f.alt=0; f.fuelWarned=false; f.missReported=false; f.engagedOrder=false;
   log(f.name+'（'+f.base+'）発進。目標高度 '+f.targetAlt+'m へ上昇開始 ― 史実の上昇性能では到達まで約'+Math.max(1,Math.round(climbEta(f)))+'分。高高度ほど上昇は鈍る。','good');
-  speakEvent(f.name+'、発進');
+  if(!silent) speakEvent(f.name+'、発進');
   if(f.ix==null) log(f.name+' 迎撃点未指示。地図クリックで会合点を指示せよ。','warn');
   renderFighters();
 }
@@ -1959,7 +1995,7 @@ function renderSensors(){
   else html+='<li>警戒機乙の高度測定 ― 荒天でない場合は誤差付きで測れる（目安：通常 ±1100m前後、銚子・タチ20号は ±650m前後。曇天・内陸・小型機ではさらに大きい）</li>';
   html+='<li>警戒機乙は機材の都合で、基地ごとに<b>故障・調整で報告が途絶える</b>ことがある ― その間、その基地からの航跡・高度は入らない。探知そのものを見落とすこともあり、高度も晴天で掴めないことがある</li>';
   html+='<li><b>敵味方の判明は監視哨の目視確認による</b> ― 監視艇・警戒機甲・乙の報告は、判明するまで<b>敵味方不明</b>として上がる。夜間・荒天では目視で確認できる割合が下がり、警戒機乙基地が故障・調整で抜けている間も確認が遅れるため、敵味方不明のままの報告が増える。ただし<b>警戒機甲・乙は作戦開始から約40分を過ぎると、判明していなくてもすべて敵として報告する</b>（監視哨・監視艇の報告は従来どおり）</li>';
-  html+='<li>出撃制限：'+(sc.dark? '夜間は夜間戦闘機（第53戦隊・二式複座）のみ発進可。' : '昼間は全戦隊が発進可。')+(sc.badWx? '荒天のため同時に飛ばせるのは'+maxAirborne(sc)+'個戦隊まで。' : (sc.airLimit!=null&&sc.airLimit<4? '曇天のため同時に飛ばせるのは'+maxAirborne(sc)+'個戦隊まで。':''))+'燃料は上昇・交戦で速く減り（滞空 約45〜70分）、着陸後は補給・整備に約16分</li>';
+  html+='<li>出撃：同時発進数に上限はなく、夜間・荒天でも出動可能な全戦隊が発進できる。部隊タブの「全力出動」で待機中の全航空隊を一斉に出動させられる（出動中・帰投中・補給・整備中・燃料不足の隊は除く）。燃料は上昇・交戦で速く減り（滞空 約45〜70分）、着陸後は補給・整備に約16分</li>';
   html+='<li>警戒機甲 警戒線：'+KO_NAMES+' ― <b>区間ごとに分割して探知</b>し、通過した区間名（例：御前崎―下田）で報告する。通過した区間だけが甲情報盤と情報地図盤で赤く点灯し、消灯時の警戒線は黒。分かるのは区間と通過の有無のみ。<b>甲は高度を測れない</b></li>';
   html+='<li>警戒機乙は<b>内陸部で精度低下</b>（地形反射）― 位置・高度とも粗くなり、航跡は乱れ・途切れ、報告間隔も開く。内陸の追跡は監視哨の目視が要</li>';
   html+='<li>防空監視哨 全'+POSTS.length+'哨：'+(sc.postRange>=50?'目視・聴音とも良好': sc.postRange>=25?'悪天候で目視範囲は半減以下':'夜間 ― 目視ほぼ不能、聴音のみ')+'（有効範囲 約'+Math.round(sc.postRange*0.9)+'km相当）</li>';
@@ -2500,21 +2536,12 @@ function drawMap(){
     else if(r.id==='r_shirahama') ctx.fillText('白浜 警戒機乙', r.x+9, r.y+12);
     else ctx.fillText(r.name.replace('警戒機乙基地',' 警戒機乙'), r.x+9, r.y-8);
   });
-  // City fires — drawn BEFORE the observation posts, and deliberately
-  // subdued: a small, dim, flickering glow that sits UNDER everything
-  // else on the board, so a burning city still reads as damage without
-  // ever washing out the posts' red bean lamps (drawn on top of it
-  // below). The explicit damage detail — the 被害 figure and the 火災
-  // label — stays with the city names in the cities loop further down.
-  CITIES.forEach(function(c){
-    var fire=G? (G.cityFire&&G.cityFire[c.id]||0):0;
-    if(fire<=0) return;
-    var fl=0.8+0.2*Math.sin(Date.now()/280+c.x*1.7);
-    var fr=(6+fire*3)*fl;
-    ctx.fillStyle='rgba(255,110,40,'+(0.08+0.04*fire)+')'; ctx.beginPath(); ctx.arc(c.x,c.y,fr+5,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle='rgba(255,150,50,0.35)'; ctx.beginPath(); ctx.arc(c.x,c.y,Math.max(2.5,fr*0.5),0,Math.PI*2); ctx.fill();
-    ctx.fillStyle='rgba(255,225,140,0.5)'; ctx.beginPath(); ctx.arc(c.x,c.y,Math.max(1.3,fr*0.24),0,Math.PI*2); ctx.fill();
-  });
+  // Damage is NOT drawn on this board at all — no fire glow, no 被害
+  // figure, no 火災 label, no damage-tinted city marks. Damage reaches
+  // the room through the damage banner, the log and the ground reports
+  // on the information boards, so the wall board stays purely a plot of
+  // posts, lamps and units and the red bean lamps are never washed out.
+  // (The same holds for the Otsu floor board, which never drew damage.)
   // observation posts — the wall board plots NO enemy formations and NO course or
   // prediction lines: a post that has just reported an enemy simply lights its own
   // bean lamp red, so the room reads "which post saw the enemy" and nothing more.
@@ -2574,18 +2601,13 @@ function drawMap(){
     ctx.fillStyle=alive?'#e3cf8e':'#888'; ctx.font='10px sans-serif';
     ctx.fillText(alive? b.name : b.name+'（通信途絶）', b.x+10, b.y+3);
   });
-  // cities
+  // cities — plain marks and names only: no damage figures, no fire
+  // labels and no damage-based colouring are shown on the board
   CITIES.forEach(function(c){
-    var dmg=G? (G.cityDmg&&G.cityDmg[c.id]||0):0;
-    var fire=G? (G.cityFire&&G.cityFire[c.id]||0):0;
-    // (the fire glow itself is drawn earlier, under the post lamps — see
-    // the city-fires loop above the observation posts)
-    ctx.fillStyle=dmg>40?'#b03a2e':dmg>0?'#c19a2e':'#e6dfc2';
+    ctx.fillStyle='#e6dfc2';
     ctx.beginPath(); ctx.arc(c.x,c.y,7,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle='#141612'; ctx.stroke();
     ctx.fillStyle='#e6dfc2'; ctx.font='bold 13px serif'; ctx.fillText(c.name,c.x+11,c.y+4);
-    if(dmg>0){ ctx.fillStyle='#e08a80'; ctx.font='10px sans-serif'; ctx.fillText('被害 '+Math.round(dmg),c.x+11,c.y+17); }
-    if(fire>=2){ ctx.fillStyle='#ffb37a'; ctx.font='bold 10px sans-serif'; ctx.fillText('火災',c.x+11,c.y+29); }
   });
   // fighter bases
   if(G) G.fighters.forEach(function(f){
@@ -3414,7 +3436,8 @@ function isFactoryTarget(c){ return c&&(c.id==='musashino'||c.id==='sagamihara'|
 // delay (telephone from the town / nearest post): first the bombs themselves
 // were already logged at the moment of bombing; then, minutes later, word
 // that fires have broken out — and, for a heavy hit, that they are spreading.
-// A light hit may only raise smoke. The fire level is also drawn on the map.
+// A light hit may only raise smoke. The fire level is tracked for the
+// ground reports and the result, but is not drawn on either map board.
 function scheduleFireReports(e,tgt,dmg){
   if(!G.fireQueue) G.fireQueue=[];
   if(!G.cityFire) G.cityFire={};
@@ -3868,8 +3891,7 @@ $('startBtn').addEventListener('click',function(){
   $('report').classList.remove('show'); $('report').innerHTML='';
   log('作戦開始 ― '+G.scen.name+'。'+G.scen.weather+'。敵高度 約'+G.scen.enemyAlt+'m（高度を探知できるのは警戒機乙のみで、誤差を含む。甲は高度を測れない）。警戒網の報告を待て。','warn');
   log('時間進行は「'+paceNow().label+'」― '+paceNow().desc+'。','warn');
-  if(G.scen.dark) log('夜間 ― 発進できるのは夜間戦闘機（第53戦隊・二式複座）のみ。他戦隊は夜間戦闘の装備・訓練がない。','warn');
-  if(G.scen.badWx) log('荒天 ― 雲低・降雨・視界不良のため、同時に飛ばせるのは'+maxAirborne(G.scen)+'個戦隊まで。','warn');
+  log('出動に同時発進数の上限はない ― 夜間・荒天でも、出動可能な全航空隊が発進できる。部隊タブの「全力出動」で一斉に出動させられる。','warn');
   if(radarStorm(G.scen)) log('<b>夜間＋荒天 ― 警戒機甲・乙は著しく不正確で、一部は稼働しない。</b>乙の探知距離は約半分、報告は疎らで航跡は乱れる。勝浦・千倉は稼働せず、甲の警戒線も通過を取りこぼす。監視哨・監視艇の報告を頼りに判断せよ。','bad');
   $('startBtn').disabled=true; $('pauseBtn').disabled=false;
   document.querySelectorAll('.scen').forEach(function(x){x.disabled=true});
