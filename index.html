@@ -1679,9 +1679,12 @@ function bcSpeechText(text){ // the text handed to the speech synthesiser.
   // number itself is also written out in kana, so the voice cannot read
   // it as separate digits or pick a wrong kanji reading). 投弾 is read
   // とうだん (voices otherwise say とうたま) and 遁走 is read とんそう,
-  // so a withdrawing enemy is announced 「〜へとんそうちゅう」。会敵 is
-  // read かいてき — the kanji stays as-is on screen and in the log; only
-  // the spoken copy is converted, exactly like the readings above.
+  // so a withdrawing enemy is announced 「〜へとんそうちゅう」。会敵迎撃戦闘中
+  // (a squadron in contact and fighting) is read
+  // かいてきげいげきせんとうちゅう — the kanji stays as-is on screen and
+  // in the log; only the spoken copy is converted, exactly like the
+  // readings above. 会敵失敗 keeps its plain reading かいてきしっぱい:
+  // it is converted first, before the bare 会敵 rule can touch it.
   // 目下射撃中 (an AA battery firing right now) is read
   // もっかしゃげきちゅう — 目下 on its own is too easily read もくか,
   // so the whole phrase is spelled out, and a bare 射撃中 is likewise
@@ -1703,7 +1706,9 @@ function bcSpeechText(text){ // the text handed to the speech synthesiser.
   s=s.replace(/遁走中/g,'とんそうちゅう');
   s=s.replace(/遁走/g,'とんそう');
   s=s.replace(/侵入せる/g,'しんにゅうせる');
-  s=s.replace(/会敵/g,'かいてき');
+  s=s.replace(/会敵失敗/g,'かいてきしっぱい');
+  s=s.replace(/会敵迎撃戦闘中/g,'かいてきげいげきせんとうちゅう');
+  s=s.replace(/会敵/g,'かいてきげいげきせんとうちゅう');
   s=s.replace(/目下射撃中/g,'もっかしゃげきちゅう');
   s=s.replace(/射撃中/g,'しゃげきちゅう');
   return s;
@@ -1805,8 +1810,9 @@ function speakEvent(text){
 }
 // ---- Contact speech: when a squadron meets the enemy — whether it was
 // led to an ordered intercept point or found the formation by its own
-// search （自動索敵） — the room hears 「〇〇戦隊、会敵」 (会敵 read
-// かいてき, via bcSpeechText). This does NOT go through speakEvent:
+// search （自動索敵） — the room hears 「〇〇戦隊、会敵迎撃戦闘中」
+// (read かいてきげいげきせんとうちゅう, via bcSpeechText). This does
+// NOT go through speakEvent:
 // that throttle drops any second event within five real seconds, which
 // would swallow a second squadron making contact in the same minute.
 // Instead it queues directly at event priority through speakJa, so
@@ -1820,7 +1826,7 @@ function speakContact(name){
   var now=Date.now();
   if(now-(TTS._contactAt[name]||0)<6000) return;
   TTS._contactAt[name]=now;
-  speakJa(name+'、会敵','event');
+  speakJa(name+'、会敵迎撃戦闘中','event');
 }
 // ---- Alert speech: issuing 警戒警報 / 空襲警報 is also read aloud, in
 // the announcement form 「千葉地区、千葉地区、空襲警報発令。」 — the
@@ -3549,7 +3555,7 @@ function tick(){
     // less sure than a well-judged ordered intercept, so its kill
     // probability is cut to under half (×0.45).
     var directed=f.ix!=null;
-    // Contact bookkeeping for the 「〇〇戦隊、会敵」 announcement: a
+    // Contact bookkeeping for the 「〇〇戦隊、会敵迎撃戦闘中」 announcement: a
     // formation the squadron has drawn well clear of (or that is gone /
     // has finished bombing) is forgotten, so meeting it again later is
     // announced again; while it stays in reach it is announced once.
@@ -3579,7 +3585,7 @@ function tick(){
         if(Math.random()<p){
           var shot=Math.min(e.count, 1+Math.floor(Math.random()*3));
           e.count-=shot; e.losses+=shot; f.kills+=shot; G.kills+=shot; f.engagedOrder=true; if(secondPending(e)) e.engagedMin2++; else e.engagedMin++;
-          log(f.name+(directed?' 会敵':' 自動索敵で会敵')+' ― 敵機 '+shot+'機を撃墜・撃破（編隊残 '+e.count+'機）','good');
+          log(f.name+(directed?' 会敵迎撃戦闘中':' 自動索敵で会敵迎撃戦闘中')+' ― 敵機 '+shot+'機を撃墜・撃破（編隊残 '+e.count+'機）','good');
         } else if(Math.random()<0.35){
           if(secondPending(e)) e.engagedMin2++; else e.engagedMin++;
           f.engagedOrder=true;
