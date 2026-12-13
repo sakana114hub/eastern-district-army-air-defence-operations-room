@@ -97,7 +97,10 @@ canvas#map{width:100%;height:auto;display:block;background:#24333a;cursor:crossh
 .ibcell .lamp.lit-w{background:#fff6d8;box-shadow:0 0 10px #fff2b0,0 0 4px #fff inset}
 .ibcell .lamp.lit-b{background:#2f9bff;box-shadow:0 0 12px #2f9bff,0 0 20px rgba(70,160,255,.65),0 0 4px #fff inset;animation:lampblink 1.1s steps(1,end) infinite}
 @keyframes lampblink{0%,55%{opacity:1}56%,100%{opacity:.35}}
-.koboard{margin-top:6px;border:1px solid #5a3a35;background:#1d1512;padding:5px 8px;font-size:11px;color:#c9a49c;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.koboard .neon{color:#5a3a35;letter-spacing:.2em;font-weight:700}.koboard.lit .neon{color:#ff3b26;text-shadow:0 0 8px #ff3b26,0 0 16px #c22}
+.koboard{margin-top:6px;border:1px solid #5a3a35;background:#1d1512;padding:5px 8px;font-size:11px;color:#c9a49c;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}.koboard .neon{color:#5a3a35;letter-spacing:.2em;font-weight:700}.koboard.lit .neon{color:#ff3b26;text-shadow:0 0 8px #ff3b26,0 0 16px #c22}
+.ko-segs{display:flex;flex-wrap:wrap;gap:4px;flex:1;justify-content:center}
+.ko-seg{border:1px solid #33302a;padding:3px 8px;color:#6e6a5e;letter-spacing:.05em;font-weight:700;background:#0a0a08;white-space:nowrap}
+.ko-seg.lit{color:#ff5040;border-color:#ff5040;background:#2e0f0b;text-shadow:0 0 8px #ff3b26,0 0 16px #c22;box-shadow:0 0 10px rgba(255,59,38,.45),inset 0 0 8px rgba(255,59,38,.25)}
 .floorboard{margin-top:6px;border:1px solid var(--line);background:#191b17;padding:6px 8px;display:grid;grid-template-columns:70px 1fr 70px;gap:8px;align-items:center;font-size:11px;color:var(--dim);text-align:center}.floorboard b{color:var(--paper);font-family:var(--serif);letter-spacing:.1em;display:block}.dial b{display:block;color:var(--paper);font-family:var(--mono)}.floorboard.lit{box-shadow:inset 0 0 20px rgba(255,210,120,.15)}
 /* scenario / units / alerts */
 .scenarios{display:grid;gap:7px}.scen{border:1px solid var(--line);padding:9px;text-align:left;background:var(--panel2);color:var(--ink);width:100%}.scen.active{border-color:var(--accent);background:#33301f}.scen b{font-family:var(--serif);display:block;font-size:14px;margin-bottom:4px}.scen span{font-size:11.5px;color:var(--dim);line-height:1.6;display:block}.scen em{font-style:normal;color:var(--amber);font-size:11px}
@@ -389,7 +392,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
       <h3>作 戦 要 領</h3>
       <div class="m-howto"><ol>
         <li><b>情報地図盤</b>と<b>乙情報盤</b>を見る。報告から敵の進路を読む。</li>
-        <li><b>甲情報盤</b>は通過の事実のみ、<b>乙情報盤</b>は航跡（赤ランプ／最新位置は点滅）。</li>
+        <li><b>甲情報盤</b>は区間ごとの通過の事実のみ（通過した区間だけが点灯）、<b>乙情報盤</b>は航跡（赤ランプ／最新位置は点滅）。</li>
         <li>監視哨の報告は<b>左右の情報標示盤</b>へ。敵は赤、味方は青く光る。更新すると通知が来る。</li>
         <li>下のアイコンから<b>部隊・警報・放送</b>を操作する。</li>
       </ol></div>
@@ -497,8 +500,8 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
       </div>
       <div class="floorwrap" aria-label="地平面の甲情報盤・乙情報盤">
         <div class="floorsection ko-plane">
-          <p class="floorlabel">甲情報盤 <span>電波警戒機・甲 ― 分かるのは通過の事実のみ</span></p>
-          <div class="koboard" id="koBoard"><span>甲情報盤</span><span class="neon">御前崎―下田―大島―房総―銚子―平磯</span><span id="koStat">ネオン管 消灯</span></div>
+          <p class="floorlabel">甲情報盤 <span>電波警戒機・甲 ― 警戒線は区間ごとに分割して探知（分かるのは区間と通過の事実のみ）</span></p>
+          <div class="koboard" id="koBoard"><span>甲情報盤</span><span class="ko-segs" id="koSegs"><span class="ko-seg" data-koseg="0">御前崎―下田</span><span class="ko-seg" data-koseg="1">下田―伊豆大島</span><span class="ko-seg" data-koseg="2">伊豆大島―房総南端</span><span class="ko-seg" data-koseg="3">房総南端―銚子</span><span class="ko-seg" data-koseg="4">銚子―平磯</span></span><span id="koStat">ネオン管 消灯</span></div>
           <div class="kodetail" id="koDetail">甲情報盤 報告：通過報告なし。</div>
         </div>
         <div class="floorsection otsu-plane">
@@ -549,7 +552,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
       <div id="intelList"></div>
       <h2 class="mt">警戒網</h2>
       <div class="sensor"><div class="sh"><b>特設監視艇</b><span>早い／曖昧</span></div><p>機数は概数、高度は不明。襲われ通信途絶も。</p></div>
-      <div class="sensor"><div class="sh"><b>電波警戒機・乙（乙情報盤）／甲（甲情報盤）</b><span>乙は高度測定可（誤差あり）／甲は高度測定不能</span></div><p>乙は距離・方位に加え高度も測定する（誤差を含む。荒天時は測定不能、または誤差が非常に大きい）。甲は通過の事実のみで高度は測れない。乙は内陸へ入るほど位置・高度とも粗く不安定になる。</p></div>
+      <div class="sensor"><div class="sh"><b>電波警戒機・乙（乙情報盤）／甲（甲情報盤）</b><span>乙は高度測定可（誤差あり）／甲は高度測定不能</span></div><p>乙は距離・方位に加え高度も測定する（誤差を含む。荒天時は測定不能、または誤差が非常に大きい）。甲は警戒線を区間ごとに探知し、通過した区間名で報告する。通過の事実のみで高度は測れない。乙は内陸へ入るほど位置・高度とも粗く不安定になる。</p></div>
       <div class="sensor"><div class="sh"><b>防空監視哨</b><span>正確／遅い</span></div><p>哨所周辺のみ。夜間・悪天候で精度低下。敵味方の判明は監視哨の目視確認による ― 判明するまで、監視艇・電探の報告はすべて敵味方不明として上がる。ただし電探（甲・乙）は作戦開始から約40分を過ぎると、判明していなくてもすべて敵として報告する（監視哨・監視艇は従来どおり）。</p></div>
       <div id="sensorBox"></div>
     </section>
@@ -753,8 +756,15 @@ var RADARS=[
 ];
 // Radar Ko (bistatic CW fence): stations linked by a line; only detects that something crossed the line.
 // Real station positions: Omaezaki 138.23E/34.60N, Shimoda, Izu-Oshima, Boso south point, Choshi, Hiraiso 140.61E/36.37N.
+// The fence is worked SEGMENT BY SEGMENT: each span between two neighbouring
+// stations (御前崎―下田, 下田―伊豆大島, …) detects, reports and lights up on
+// its own — a crossing of one span says nothing about the others, and every
+// Ko report (board, log and speech) names the span that was crossed.
 var KO_POINTS=[[112,600],[231,584],[306,570],[458,536],[547,377],[506,246]];
 var KO_NAMES='御前崎―下田―伊豆大島―房総南端―銚子―平磯（水戸東方）';
+var KO_STATIONS=['御前崎','下田','伊豆大島','房総南端','銚子','平磯'];
+var KO_SEGMENTS=KO_STATIONS.slice(0,-1).map(function(s,i){ return KO_STATIONS[i]+'―'+KO_STATIONS[i+1]; });
+function koSegName(i){ return (i!=null&&KO_SEGMENTS[i])? KO_SEGMENTS[i] : '警戒線'; }
 // Visual observation posts (Chiba list + Izu islands): binoculars + listening trench, direct telephone line.
 // Positions are the real towns: Choshi, Sawara(Katori), Togane, Katsuura, Shirahama, Tateyama,
 // Kisarazu, Chiba, Sakura, Matsudo, Izu-Oshima; Hachijojima sits in the southern inset frame.
@@ -922,7 +932,7 @@ function newGame(scenIdx){
     pending:[], // reports in transit (wireless / telephone delay)
     fireQueue:[], // delayed on-the-ground reports: bombs seen falling, then fires reported from the target town
     cityFire:{}, // cityId -> fire level 0..3, drawn as a glow on the map board
-    lampLit:{}, lampKind:{}, friendlyCd:{}, boardInfo:{}, koLitUntil:-99, floorLitUntil:-99, lastBoardKey:'',
+    lampLit:{}, lampKind:{}, friendlyCd:{}, boardInfo:{}, koLitUntil:-99, koSegLitUntil:{}, koSegLast:-1, floorLitUntil:-99, lastBoardKey:'',
     broadcasts:[], manuscript:null, falseBroadcasts:0, goodBroadcasts:0,
     boats: BOATS.map(function(b){ return {id:b.id, alive:true, reported:{}}; }),
     fighters:[
@@ -1605,7 +1615,8 @@ function speakBroadcast(text){ // reads the on-screen manuscript text aloud
 // sound size spelled out in kana so the voice reads 爆音大 as
 // ばくおんだい and 爆音小 as ばくおんしょう. The Ko fence, which knows
 // nothing but the fact of a crossing, likewise reports the identity as
-// unknown: 「警戒線、敵味方不明、通過」.
+// unknown — and names the SEGMENT that was crossed, since the fence is
+// worked span by span: 「御前崎、下田区間、敵味方不明、通過」.
 function reportPlaceShort(rep,e,bi){
   if(rep.type==='post') return rep.name.replace('監視哨','');
   if(rep.type==='radar') return rep.name.replace('電探基地','');
@@ -1614,11 +1625,11 @@ function reportPlaceShort(rep,e,bi){
     if(bt){ var m=bt.name.match(/（(.+)）/); if(m) return m[1]; }
     return '沖合';
   }
-  if(rep.type==='ko') return '警戒線';
+  if(rep.type==='ko') return rep.segName||koSegName(rep.seg);
   return bi? String(bi.place||'').replace('付近','') : '';
 }
 function reportSpeechText(rep,e,bi){
-  if(rep.type==='ko') return radarCallsEnemy(e)? '警戒線、敵、通過' : '警戒線、敵味方不明、通過';
+  if(rep.type==='ko'){ var ksn=(rep.segName||koSegName(rep.seg)).replace('―','、'); return ksn+'区間、'+(radarCallsEnemy(e)? '敵':'敵味方不明')+'、通過'; }
   var place=reportPlaceShort(rep,e,bi);
   if(rep.soundOnly||(bi&&bi.sound)){
     var snd=(bi&&bi.sound)||(rep.sound||'');
@@ -1911,7 +1922,7 @@ function renderSensors(){
   html+='<li>電探は機材の都合で、基地ごとに<b>故障・調整で報告が途絶える</b>ことがある ― その間、その基地からの航跡・高度は入らない。探知そのものを見落とすこともあり、高度も晴天で掴めないことがある</li>';
   html+='<li><b>敵味方の判明は監視哨の目視確認による</b> ― 監視艇・電探（甲・乙）の報告は、判明するまで<b>敵味方不明</b>として上がる。夜間・荒天では目視で確認できる割合が下がり、電探基地が故障・調整で抜けている間も確認が遅れるため、敵味方不明のままの報告が増える。ただし<b>電探（甲・乙）は作戦開始から約40分を過ぎると、判明していなくてもすべて敵として報告する</b>（監視哨・監視艇の報告は従来どおり）</li>';
   html+='<li>出撃制限：'+(sc.dark? '夜間は夜間戦闘機（第53戦隊・二式複座）のみ発進可。' : '昼間は全戦隊が発進可。')+(sc.badWx? '荒天のため同時に飛ばせるのは'+maxAirborne(sc)+'個戦隊まで。' : (sc.airLimit!=null&&sc.airLimit<4? '曇天のため同時に飛ばせるのは'+maxAirborne(sc)+'個戦隊まで。':''))+'燃料は上昇・交戦で速く減り（滞空 約45〜70分）、着陸後は補給・整備に約16分</li>';
-  html+='<li>電波警戒機（甲）警戒線：'+KO_NAMES+' ― 通過の有無のみ。<b>甲は高度を測れない</b></li>';
+  html+='<li>電波警戒機（甲）警戒線：'+KO_NAMES+' ― <b>区間ごとに分割して探知</b>し、通過した区間名（例：御前崎―下田）で報告する。通過した区間だけが甲情報盤と情報地図盤で赤く点灯し、消灯時の警戒線は黒。分かるのは区間と通過の有無のみ。<b>甲は高度を測れない</b></li>';
   html+='<li>電探・乙は<b>内陸部で精度低下</b>（地形反射）― 位置・高度とも粗くなり、航跡は乱れ・途切れ、報告間隔も開く。内陸の追跡は監視哨の目視が要</li>';
   html+='<li>防空監視哨 全'+POSTS.length+'哨：'+(sc.postRange>=50?'目視・聴音とも良好': sc.postRange>=25?'悪天候で目視範囲は半減以下':'夜間 ― 目視ほぼ不能、聴音のみ')+'（有効範囲 約'+Math.round(sc.postRange*0.9)+'km相当）</li>';
   html+='<li>監視哨は夜間・荒天では目視できず、機数・種類・高度が<b>不明</b>のまま、聴音による「爆音 大／小」だけで伝えることがある（情報標示盤でも不明のままとなり、代わりに爆音の大小が示される）</li>';
@@ -2008,7 +2019,7 @@ function boardInfoFor(rep,e){
     var bt=BOATS.filter(function(b){return b.id===rep.boatId})[0];
     return {key:bt? bt.name : rep.name, foe: it.identified? '敵（推定）':'敵味方不明', size: e.small? '小型らしい':'大型らしい', place:(bt? bt.name+'付近' : '沖合'), alt:'不明', count:cnt, dir:dir, time:fmtClock()};
   }
-  if(rep.type==='ko') return {key:'甲警戒線', foe: radarCallsEnemy(e)? '敵':'敵味方不明', size:'不明', place:'警戒線を通過（線上の位置のみ）', alt:'不明（甲は高度を測れない）', count:'不明', dir:'不明（侵入の事実のみ）', time:fmtClock()};
+  if(rep.type==='ko'){ var segNm=rep.segName||koSegName(rep.seg); return {key:'甲警戒線', seg:(rep.seg!=null? rep.seg : -1), segName:segNm, foe: radarCallsEnemy(e)? '敵':'敵味方不明', size:'不明', place:'「'+segNm+'」区間を通過', alt:'不明（甲は高度を測れない）', count:'不明', dir:'不明（侵入の事実のみ）', time:fmtClock()}; }
   if(rep.type==='radar'){
     var st=RADARS.filter(function(r){return r.name===rep.name})[0];
     var place=rep.name.replace('電探基地','');
@@ -2068,10 +2079,16 @@ function renderRoom(){
     $('floorStat').textContent='すりガラス盤上に電極で航跡を表示 ― 電探報告なし';
   }
   var ko=$('koBoard');
-  if(G&&t<G.koLitUntil){ ko.classList.add('lit'); $('koStat').textContent='ネオン管 点灯 ― 警戒線を敵機が通過'; }
+  // Ko board: only the segment(s) actually crossed light up — the fence
+  // is worked span by span, so a 「御前崎―下田」 crossing lights that
+  // chip alone and leaves the rest of the line dark.
+  var litSegs=[];
+  if(G&&G.koSegLitUntil){ Object.keys(G.koSegLitUntil).forEach(function(k){ if(G.koSegLitUntil[k]>t) litSegs.push(+k); }); }
+  document.querySelectorAll('.ko-seg').forEach(function(el){ el.classList.toggle('lit', litSegs.indexOf(+el.dataset.koseg)>=0); });
+  if(litSegs.length){ ko.classList.add('lit'); $('koStat').textContent='ネオン管 点灯 ― '+litSegs.map(function(i){ return '「'+koSegName(i)+'」区間'; }).join('・')+'を通過'; }
   else { ko.classList.remove('lit'); $('koStat').textContent='ネオン管 消灯'; }
   var kd=$('koDetail'), kbi=G? G.boardInfo['甲警戒線'] : null;
-  if(kd&&kbi) kd.innerHTML='甲情報盤 最新報告 '+kbi.time+'：場所：'+kbi.place+'／他はすべて不明';
+  if(kd&&kbi) kd.innerHTML='甲情報盤 最新報告 '+kbi.time+'：<b>区間：'+(kbi.segName||'警戒線')+'</b>／場所：'+kbi.place+'／他はすべて不明';
   $('floorBoard').className='floorboard'+((G&&t<G.floorLitUntil)?' lit':'');
   var al=$('alertLamps'); al.innerHTML='';
   DISTRICTS.forEach(function(d){
@@ -2354,11 +2371,30 @@ function drawMap(){
     ctx.fillStyle='#cfd6da'; ctx.font='10px sans-serif'; ctx.fillText(a.name.replace('高射砲隊','高射').replace('高射砲','').replace('高射',''),a.x+8,a.y-6);
   });
   // --- sensor network (historical layout) ---
-  // radar Ko fence line
-  var koLit=G && G.t<G.koLitUntil;
-  ctx.strokeStyle=koLit?'rgba(255,59,38,0.98)':'rgba(216,172,52,0.9)'; ctx.setLineDash([9,5]); ctx.lineWidth=koLit?5.5:3.5;
-  ctx.beginPath(); KO_POINTS.forEach(function(p,i){ if(i===0) ctx.moveTo(p[0],p[1]); else ctx.lineTo(p[0],p[1]); }); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle=koLit?'rgba(255,110,90,0.95)':'rgba(216,172,52,0.95)'; ctx.font='bold 11px sans-serif'; var kolb=LL(140.65,36.40); ctx.fillText('電波警戒機（甲）警戒線',kolb[0],kolb[1]);
+  // radar Ko fence line — drawn SEGMENT BY SEGMENT: each span between two
+  // stations is stroked on its own, so only the span that was actually
+  // crossed burns red; the rest of the fence stays dark. Unlit spans are
+  // BLACK, like an unlit bean lamp on the boards; a lit span keeps the
+  // same red as before. The thickness is unchanged either way (the thick,
+  // easy-to-read line): 3.5px dark, 5.5px lit.
+  var anyKoLit=false;
+  for(var ksi=0;ksi<KO_POINTS.length-1;ksi++){
+    var segLit=G && G.koSegLitUntil && G.koSegLitUntil[ksi]!=null && G.koSegLitUntil[ksi]>G.t;
+    if(segLit) anyKoLit=true;
+    ctx.strokeStyle=segLit?'rgba(255,59,38,0.98)':'rgba(8,8,6,0.92)';
+    ctx.setLineDash(segLit? [] : [9,5]); ctx.lineWidth=segLit?5.5:3.5;
+    if(segLit){ ctx.shadowColor='#ff3b26'; ctx.shadowBlur=10; }
+    ctx.beginPath(); ctx.moveTo(KO_POINTS[ksi][0],KO_POINTS[ksi][1]); ctx.lineTo(KO_POINTS[ksi+1][0],KO_POINTS[ksi+1][1]); ctx.stroke();
+    ctx.shadowBlur=0; ctx.setLineDash([]);
+    if(segLit){
+      var kmx=(KO_POINTS[ksi][0]+KO_POINTS[ksi+1][0])/2, kmy=(KO_POINTS[ksi][1]+KO_POINTS[ksi+1][1])/2;
+      ctx.fillStyle='#ff4b2e'; ctx.shadowColor='#ff3b26'; ctx.shadowBlur=12;
+      ctx.beginPath(); ctx.arc(kmx,kmy,5,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
+      ctx.fillStyle='rgba(255,120,100,0.98)'; ctx.font='bold 11px sans-serif';
+      ctx.fillText(koSegName(ksi)+' 区間', kmx+8, kmy-7);
+    }
+  }
+  ctx.fillStyle=anyKoLit?'rgba(255,110,90,0.95)':'rgba(205,200,175,0.55)'; ctx.font='bold 11px sans-serif'; var kolb=LL(140.65,36.40); ctx.fillText('電波警戒機（甲）警戒線',kolb[0],kolb[1]);
   // radar Otsu stations + range
   RADARS.forEach(function(r){
     if(!r.offmap){ ctx.strokeStyle='rgba(127,176,201,0.16)';
@@ -2741,11 +2777,17 @@ function applyReport(rep){
     if(bs&&bs.alive&&Math.random()<0.38){ bs.alive=false; log(rep.name+' ― その後、呼び出しに応答なし。敵機に襲撃され通信途絶（撃沈）の疑い。哨戒線に穴が開いた。','warn'); renderSensors(); }
   }
   if(rep.type==='ko'){
-    // Radar Ko fence: knows only THAT something crossed the line, near the crossing point.
+    // Radar Ko fence, worked segment by segment: knows only THAT something
+    // crossed ONE named span of the line — the span in rep.seg — and lights
+    // that span alone (board chip + map line). Other spans stay dark and
+    // say nothing.
     it.src.ko=true; it.lastSrc='電波警戒機（甲）';
+    var koSegIdx=(rep.seg!=null? rep.seg : 0), koSegNm=rep.segName||koSegName(koSegIdx);
+    if(!G.koSegLitUntil) G.koSegLitUntil={};
+    G.koSegLitUntil[koSegIdx]=G.t+9; G.koSegLast=koSegIdx;
     G.koLitUntil=G.t+9; sndNeon();
     setIntelErr(e,82);
-    log('<span class="src-tag">電探・甲</span>警戒線（'+KO_NAMES+'）のいずれかを'+(radarCallsEnemy(e)?'敵機':'敵味方不明の航空機')+'が<b>通過</b>。規模・機数・高度は<b>一切不明（甲は高度を測れない）</b>。侵入の事実のみ確実。','warn');
+    log('<span class="src-tag">電探・甲</span>警戒線「<b>'+koSegNm+'</b>」区間を'+(radarCallsEnemy(e)?'敵機':'敵味方不明の航空機')+'が<b>通過</b>。探知したのはこの区間のみで、他の区間からは報告なし。規模・機数・高度は<b>一切不明（甲は高度を測れない）</b>。通過した区間と侵入の事実のみ確実。','warn');
   }
   if(rep.type==='radar'){
     // Radar Otsu (乙): range & bearing, count from echo strength (±30%),
@@ -2846,13 +2888,18 @@ function checkSensors(e){
     if(!bs||!bs.alive||e.boatRep[b.id]) return;
     if(distTo(e.x,e.y,b.x,b.y)<sc.picketRange){ e.boatRep[b.id]=true; scheduleReport(3,{type:'boat', eid:e.id, name:b.name+'（'+b.line+'）', boatId:b.id}); }
   });
-  // 2) radar Ko fence crossing
-  if(!e.koRep&&!rDead){
+  // 2) radar Ko fence crossing — SEGMENT BY SEGMENT: each span between two
+  // stations detects on its own, so a formation is reported once per span
+  // it actually crosses, under that span's name (e.g. 御前崎―下田), and
+  // only that span lights up. Spans it never crosses stay silent and dark.
+  if(!rDead){
+    if(!e.koSegRep) e.koSegRep={};
     for(var i=0;i<KO_POINTS.length-1;i++){
+      if(e.koSegRep[i]) continue;
       if(segDist(e.x,e.y,KO_POINTS[i][0],KO_POINTS[i][1],KO_POINTS[i+1][0],KO_POINTS[i+1][1])<7){
-        e.koRep=true;
-        if(radarStorm(sc)&&Math.random()<0.5){ /* night storm: the crossing is never registered — the fence stays dark */ }
-        else scheduleReport(2,{type:'ko', eid:e.id});
+        e.koSegRep[i]=true;
+        if(radarStorm(sc)&&Math.random()<0.5){ /* night storm: this span's crossing is never registered — that span stays dark */ }
+        else scheduleReport(2,{type:'ko', eid:e.id, seg:i, segName:KO_SEGMENTS[i]});
         break;
       }
     }
@@ -3016,7 +3063,7 @@ function tick(){
       alt: w.small? Math.min(sc.enemyAlt,3000) : sc.enemyAlt, errX:Math.cos(ang)*(w.small?115:95), errY:Math.sin(ang)*(w.small?115:95),
       bombed:false, retreating:false, losses:0, detected:false, engagedMin:0, engagedMin2:0, secondStrike:null,
       intel:{err:(w.small?115:95), countLo:null, countHi:null, alt:null, altErr:null, altSrc:'', radarAlt:null, radarAltErr:null, radarAltBad:false, postAlt:null, postAltErr:null, src:{}, lastSrc:'', lastT:-99, identified:false},
-      boatRep:{}, koRep:false, lastRadar:-99, lastPost:-99, track:[], lastTrack:-99 };
+      boatRep:{}, koSegRep:{}, lastRadar:-99, lastPost:-99, track:[], lastTrack:-99 };
     G.enemies.push(e);
     // NOTE: no instant detection — the formation exists but the operations room
     // knows nothing until a picket boat, radar or observation post reports it.
@@ -3810,6 +3857,8 @@ window.__mNotify=function(bi, rep){
     if(!drawer||!drawer.classList.contains('open')){ mUnread[side]++; mRefreshBadges(); }
     if(navigator.vibrate) navigator.vibrate(50);
     window.__mToast('<b>新報告 ― '+label+'</b> '+bi.key+'：'+bi.foe+'／'+bi.count+'／高度 '+bi.alt+(bi.sound?'／爆音 '+bi.sound:''), side+':');
+  } else if(rep.type==='ko' && bi && bi.place) {
+    window.__mToast('<b>新報告 ― '+label+'</b> '+bi.place+' ― 甲情報盤を確認せよ', null);
   } else {
     window.__mToast('<b>新報告 ― '+label+'</b> 情報地図盤・甲情報盤／乙情報盤を確認せよ', null);
   }
