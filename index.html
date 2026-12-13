@@ -551,23 +551,29 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
 "use strict";
 // ============ Map geography — real lat/lon projection ============
 // Self-drawn from real geography (no commercial map artwork): equirectangular
-// projection corrected by cos(lat), covering lon 137.55–142.75E / lat 34.50–37.60N,
+// projection corrected by cos(lat), covering lon 137.10–142.30E / lat 34.10–37.20N,
 // the same extent as a Kanto-Koshin'etsu topographic sheet (138–141E, 35–38N core).
 // Every city, post, radar, base and coastline point below is placed by its real
 // latitude/longitude, so relative positions and bearings match the actual Kanto.
-var MW=860, MH=620, LON_MIN=137.95, LON_MAX=143.15, LAT_MIN=34.10, LAT_MAX=37.20;
-// Window shifted to the Pacific (south-east) side at the SAME scale as before, so the
-// southern/eastern sea approaches occupy more of the board and formations are picked
-// up sooner, while mainland detail keeps its previous size. All plotted points below
-// were authored against the old window (137.55-142.75E / 34.50-37.60N); remapXY
-// converts those authoring pixels through real lon/lat into the new window.
+var MW=860, MH=620, LON_MIN=137.10, LON_MAX=142.30, LAT_MIN=34.10, LAT_MAX=37.20;
+// Window shifted WEST at the SAME scale as the previous board (span 5.20E), so more
+// of Shizuoka / Yamanashi / Nagano shows on the left and the Pacific margin on the
+// right is narrower, while mainland detail keeps its previous size. All plotted
+// points below were authored against the old window (137.55-142.75E / 34.50-37.60N);
+// remapXY converts those authoring pixels through real lon/lat into the new window.
 var OLD_LON_MIN=137.55, OLD_LON_MAX=142.75, OLD_LAT_MIN=34.50, OLD_LAT_MAX=37.60;
 function proj(lon,lat){ return [ Math.round((lon-LON_MIN)/(LON_MAX-LON_MIN)*MW), Math.round((LAT_MAX-lat)/(LAT_MAX-LAT_MIN)*MH) ]; }
 function P(lon,lat){ var a=proj(lon,lat); return {x:a[0], y:a[1]}; }
 // Coastline traced point-by-point from the real shore: Fukushima/Ibaraki coast,
 // Choshi point, Boso east coast & Nojima point, Tokyo Bay both shores, Miura
 // Peninsula, Sagami Bay, Izu east coast, Irozaki, Suruga Bay, Omaezaki.
-var COAST=[[141.02,37.60],[141.00,37.20],[140.99,36.90],[140.85,36.65],[140.61,36.37],[140.63,36.10],[140.68,35.97],[140.72,35.86],[140.87,35.72],[140.84,35.58],[140.66,35.44],[140.42,35.30],[140.31,35.13],[140.30,35.02],[140.32,34.92],[140.10,34.90],[139.87,34.99],[139.83,35.08],[139.85,35.18],[139.79,35.31],[139.88,35.34],[139.92,35.38],[139.98,35.50],[140.10,35.60],[140.06,35.66],[139.95,35.68],[139.80,35.66],[139.75,35.60],[139.74,35.53],[139.68,35.46],[139.65,35.38],[139.70,35.30],[139.73,35.22],[139.66,35.13],[139.60,35.16],[139.58,35.28],[139.52,35.30],[139.42,35.32],[139.30,35.33],[139.15,35.27],[139.07,35.25],[139.10,35.16],[139.07,35.10],[139.09,34.96],[139.05,34.80],[138.95,34.68],[138.97,34.60],[138.80,34.63],[138.82,34.80],[138.90,34.95],[138.87,35.09],[138.65,35.05],[138.50,34.99],[138.35,34.90],[138.23,34.60],[138.05,34.65],[137.80,34.70],[137.55,34.72]];
+var COAST=[[141.02,37.60],[141.00,37.20],[140.99,36.90],[140.85,36.65],[140.61,36.37],[140.63,36.10],[140.68,35.97],[140.72,35.86],[140.87,35.72],[140.84,35.58],[140.66,35.44],[140.42,35.30],[140.31,35.13],[140.30,35.02],[140.32,34.92],[140.10,34.90],[139.87,34.99],[139.83,35.08],[139.85,35.18],[139.79,35.31],[139.88,35.34],[139.92,35.38],[139.98,35.50],[140.10,35.60],[140.06,35.66],[139.95,35.68],[139.80,35.66],[139.75,35.60],[139.74,35.53],[139.68,35.46],[139.65,35.38],[139.70,35.30],[139.73,35.22],[139.66,35.13],[139.60,35.16],[139.58,35.28],[139.52,35.30],[139.42,35.32],[139.30,35.33],[139.15,35.27],[139.07,35.25],[139.10,35.16],[139.07,35.10],[139.09,34.96],[139.05,34.80],[138.95,34.68],[138.97,34.60],[138.80,34.63],[138.82,34.80],[138.90,34.95],[138.87,35.09],[138.65,35.05],[138.50,34.99],[138.35,34.90],[138.23,34.60],[138.05,34.65],[137.80,34.70],[137.55,34.72],[137.30,34.68],[137.12,34.64]];
+// Sea of Japan coast in the north-west: Toyama Bay, then north-east past
+// Itoigawa and Joetsu toward Kashiwazaki, leaving this sheet at its top
+// edge. West / north-west of this line is the Sea of Japan (sea colour);
+// the land runs to the WEST frame everywhere south of Toyama Bay (the
+// Gifu / Aichi side is land, not sea).
+var NW_COAST=[[137.10,36.78],[137.21,36.82],[137.41,36.85],[137.65,36.95],[137.86,37.04],[138.10,37.13],[138.28,37.20]];
 var OSHIMA=[[139.24,34.79],[139.32,34.83],[139.44,34.80],[139.46,34.72],[139.36,34.67],[139.26,34.70]];
 // Hachijojima (33.12N) lies ~290 km south — drawn in its own inset frame, not to scale.
 var HACHIJO_INSET={x:392,y:560,w:118,h:52};
@@ -583,6 +589,9 @@ var CITIES=[
  {id:'yokosuka', name:'横須賀', sub:'海軍工廠・軍港', district:'yokosuka', pop:45},
  {id:'utsunomiya', name:'宇都宮', sub:'市街・軍需', district:'tochigi', pop:32},
  {id:'maebashi', name:'前橋', sub:'市街', district:'gunma', pop:26},
+ {id:'kofu', name:'甲府', sub:'市街・盆地', district:'yamanashi', pop:30},
+ {id:'nagano', name:'長野', sub:'市街', district:'nagano', pop:28},
+ {id:'niigata', name:'新潟', sub:'港湾・市街', district:'niigata', pop:38},
 ];
 CITIES[0].x=367; CITIES[0].y=384;   // Tokyo 139.767E 35.681N
 CITIES[1].x=345; CITIES[1].y=431;   // Yokohama 139.638E 35.444N
@@ -595,6 +604,9 @@ CITIES[7].x=301; CITIES[7].y=407;   // Sagamihara 139.37E 35.57N — Sagami Army
 CITIES[8].x=358; CITIES[8].y=466;   // Yokosuka 139.67E 35.28N — naval arsenal & port (offset a few px from its post so both marks stay visible)
 CITIES[9].x=392; CITIES[9].y=208;   // Utsunomiya 139.88E 36.55N (likewise offset from its post)
 CITIES[10].x=257; CITIES[10].y=240; // Maebashi 139.06E 36.39N (likewise offset from its post)
+CITIES[11].x=177; CITIES[11].y=383;   // Kofu 138.57E 35.66N (likewise offset from its post)
+CITIES[12].x=112; CITIES[12].y=185;   // Nagano 138.18E 36.65N (likewise offset from its post)
+CITIES[13].x=246; CITIES[13].y=-54;   // Niigata 139.04E 37.87N — north of this sheet's edge: the aim point is its real projected position above the frame, so formations fly off the top of the board to reach it and every report names the city as usual
 // Reference towns printed on the board for orientation (real positions, non-interactive)
 // Reference towns WITHOUT a post of their own. Towns that host one of the 36
 // observation posts are labelled by the post marker itself (below), so they
@@ -765,6 +777,24 @@ var POSTS=[
  // Shizuoka 138.38E/34.98N — southern/western watch, right board.
  {name:'韮崎監視哨', x:149,y:378},{name:'富士吉田監視哨', x:208,y:422},{name:'身延監視哨', x:144,y:436},
  {name:'熱海監視哨', x:251,y:500},{name:'富士監視哨', x:187,y:488},{name:'静岡監視哨', x:137,y:524},
+ // Western / northern additions — the watch is carried into the Nagano
+ // basin and onto the Echigo plain (Nagano / Matsumoto / Ueda / Iida /
+ // Nagaoka / Kashiwazaki / Joetsu), along the Enshu coast (Hamamatsu /
+ // Omaezaki) and to the northern foot of Mt. Fuji (Tsuru), so the western
+ // approaches are watched in depth. Real towns: Nagano 138.18E/36.65N,
+ // Matsumoto 137.97E/36.24N, Ueda 138.25E/36.40N, Iida 137.83E/35.51N,
+ // Nagaoka 138.85E/37.45N, Kashiwazaki 138.56E/37.37N, Joetsu (Takada)
+ // 138.24E/37.11N, Hamamatsu 137.73E/34.71N, Omaezaki 138.23E/34.60N,
+ // Tsuru 138.91E/35.55N. Nagaoka and Kashiwazaki sit just above this
+ // sheet's northern edge — their posts still report to the boards.
+ {name:'長野監視哨', x:104,y:190},{name:'松本監視哨', x:70,y:272},{name:'上田監視哨', x:116,y:240},
+ {name:'飯田監視哨', x:46,y:417},{name:'長岡監視哨', x:215,y:31},{name:'柏崎監視哨', x:167,y:46},
+ {name:'上越監視哨', x:114,y:98},{name:'浜松監視哨', x:29,y:578},{name:'御前崎監視哨', x:112,y:601},
+ {name:'都留監視哨', x:224,y:410},
+ // Final two — Toyama on the Sea of Japan coast (137.21E/36.70N, at the
+ // board's western edge) and Aizuwakamatsu in the northern inland
+ // (139.93E/37.49N, just above the sheet's northern edge like Nagaoka).
+ {name:'富山監視哨', x:-56,y:180},{name:'会津若松監視哨', x:394,y:21},
 ];
 // Navy picket boats (converted fishing vessels) on the Eastern & Central picket lines
 var BOATS=[
@@ -800,13 +830,17 @@ var CLIMB_TIMES={
   f1:[0,0.90,1.77,2.62,3.47,4.35,5.60,7.22,9.32,12.22,16.40],
   f2:[0,1.29,2.57,3.86,5.14,6.43,8.00,10.20,13.10,17.20,22.60],
   f3:[0,1.40,2.80,4.20,5.60,7.00,8.80,11.00,13.90,17.60,23.00],
-  f4:[0,1.22,2.42,3.50,4.58,5.82,7.40,9.20,11.15,13.60,17.33]
+  f4:[0,1.22,2.42,3.50,4.58,5.82,7.40,9.20,11.15,13.60,17.33],
+  f5:[0,1.22,2.42,3.50,4.58,5.82,7.40,9.20,11.15,13.60,17.33],
+  f6:[0,1.29,2.57,3.86,5.14,6.43,8.00,10.20,13.10,17.20,22.60]
 };
 var CLIMB_SPEC={
   f1:'キ44（二式単座）― 5,000mまで4分21秒／9,000mまで12分13秒。高高度でも最も粘る',
   f2:'キ84（四式戦）― 5,000mまで6分26秒／6,000mまで8分。8,000m超で性能が急落（試作機審査値、量産機はさらに低下）',
   f3:'キ45改（二式複座）― 5,000mまで7分／実用上昇限度10,000m。高高度の大型機には届きにくい',
-  f4:'キ43-II（一式戦）― 5,000mまで5分49秒／8,000mまで11分9秒／9,000mまで13分36秒'
+  f4:'キ43-II（一式戦）― 5,000mまで5分49秒／8,000mまで11分9秒／9,000mまで13分36秒',
+  f5:'キ43-II（一式戦）― 5,000mまで5分49秒／8,000mまで11分9秒／9,000mまで13分36秒',
+  f6:'キ84（四式戦）― 5,000mまで6分26秒／6,000mまで8分。8,000m超で性能が急落（試作機審査値、量産機はさらに低下）'
 };
 // Cumulative climb time (minutes) to reach altitude `alt` in type f.
 function climbTimeTo(f, alt){
@@ -870,6 +904,8 @@ function newGame(scenIdx){
       {id:'f2',name:'第47戦隊', base:'松戸飛行場', type:'四式戦闘機', x:389,y:363, homeX:389,homeY:363, status:'待機', alt:0, targetAlt:6000, ix:null,iy:null, fuel:100, readiness:100, kills:0},
       {id:'f3',name:'第53戦隊', base:'成増飛行場', type:'二式複座（夜間）', x:341,y:366, homeX:341,homeY:366, status:'待機', alt:0, targetAlt:3000, ix:null,iy:null, fuel:100, readiness:100, kills:0},
       {id:'f4',name:'第17戦隊', base:'柏飛行場', type:'一式戦闘機', x:404,y:346, homeX:404,homeY:346, status:'待機', alt:0, targetAlt:6000, ix:null,iy:null, fuel:100, readiness:100, kills:0},
+      {id:'f5',name:'第17航空地区分遣隊', base:'松本飛行場', type:'一式戦闘機', x:82,y:288, homeX:82,homeY:288, status:'待機', alt:0, targetAlt:6000, ix:null,iy:null, fuel:100, readiness:100, kills:0},
+      {id:'f6',name:'浜松教導飛行師団', base:'浜松飛行場', type:'四式戦闘機', x:50,y:564, homeX:50,homeY:564, status:'待機', alt:0, targetAlt:6000, ix:null,iy:null, fuel:100, readiness:100, kills:0},
     ],
     aa:[
       {id:'a1',name:'高射第1中隊', place:'新宿・市ヶ谷', x:362,y:381, status:'待機', range:60},
@@ -877,6 +913,9 @@ function newGame(scenIdx){
       {id:'a3',name:'高射第3中隊', place:'横浜・鶴見', x:352,y:418, status:'待機', range:60},
       {id:'a4',name:'高射第4中隊', place:'千葉・検見川', x:416,y:389, status:'待機', range:60},
       {id:'a5',name:'高射第5中隊', place:'川口・荒川', x:360,y:358, status:'待機', range:60},
+      {id:'a6',name:'高射砲第1連隊', place:'浜松・三方原', x:50,y:550, status:'待機', range:60},
+      {id:'a7',name:'独立高射砲第1大隊', place:'新潟・港湾', x:246,y:-54, status:'待機', range:60},
+      {id:'a8',name:'甲府連隊高射砲隊', place:'甲府・市街', x:161,y:395, status:'待機', range:45},
     ],
     wavesSpawned:0,
   };
@@ -887,10 +926,12 @@ function newGame(scenIdx){
 // of waves is aimed at the other Kanto cities and at the munitions works
 // (Musashino — Nakajima Aircraft; Sagamihara — the Sagami Army Arsenal;
 // Yokosuka — the naval arsenal) instead. Weights sum to 100: Tokyo 44,
-// the rest shared among the Keihin belt, Chiba and the inland cities. =====
+// the rest shared among the Keihin belt, Chiba and the inland cities,
+// with a small share for Kofu, Nagano and Niigata in the west / north. =====
 var TARGET_WEIGHTS=[
- ['tokyo',44],['yokohama',9],['kawasaki',8],['chiba',7],['musashino',8],
- ['sagamihara',7],['yokosuka',5],['hachioji',4],['omiya',3],['utsunomiya',3],['maebashi',2]
+ ['tokyo',44],['yokohama',8],['kawasaki',7],['chiba',6],['musashino',7],
+ ['sagamihara',6],['yokosuka',5],['hachioji',4],['omiya',3],['utsunomiya',3],['maebashi',2],
+ ['kofu',2],['nagano',2],['niigata',1]
 ];
 function pickTarget(){
   var r=Math.random()*100, acc=0;
@@ -903,9 +944,9 @@ function pickInlandTarget(){ return INLAND_TARGETS[Math.floor(Math.random()*INLA
 function buildWaves(scIdx){
   // Standard approach is from a little SOUTH OF HACHIJOJIMA, at a RANDOM
   // point in the southern sea: in the main map's real projection
-  // Hachijojima (139.79E / 33.12N) sits at about (304, 816), far below the
+  // Hachijojima (139.79E / 33.12N) sits at about (445, 816), far below the
   // wall board's lower edge, and every standard wave starts in the band
-  // y ≈ 885–990 (about 32.7–32.2N), x ≈ 210–490 — south of the island, but
+  // y ≈ 885–990 (about 32.7–32.2N), x ≈ 351–631 — south of the island, but
   // not far south. The Otsu floor board reaches down to 31.40N, so the
   // whole southern approach, from the first Hachijo-radar contact onward,
   // is plotted on it. The formation is picked up first by the Hachijo
@@ -949,10 +990,10 @@ function buildWaves(scIdx){
     return [xLo+Math.round(Math.random()*(xHi-xLo)), yLo+Math.round(Math.random()*(yHi-yLo))];
   }
   var waves=[
-    {at:4,  from:southSpawn(210,490,885,990), target:largeTarget(0), count:18, label:'第1梯団'},
-    {at:16, from:southSpawn(210,490,885,990), target:largeTarget(1), count:32, label:'第2梯団'},
-    {at:30, from:southSpawn(210,490,885,990), target:largeTarget(2), count:24, label:'第3梯団'},
-    {at:44, from:southSpawn(210,490,885,990), target:largeTarget(3), count:28, label:'第4梯団'},
+    {at:4,  from:southSpawn(351,631,885,990), target:largeTarget(0), count:18, label:'第1梯団'},
+    {at:16, from:southSpawn(351,631,885,990), target:largeTarget(1), count:32, label:'第2梯団'},
+    {at:30, from:southSpawn(351,631,885,990), target:largeTarget(2), count:24, label:'第3梯団'},
+    {at:44, from:southSpawn(351,631,885,990), target:largeTarget(3), count:28, label:'第4梯団'},
   ];
   waves.forEach(function(w){
     if(!evIrregular||Math.random()>=0.34) return; // stays on the standard route from south of Hachijo
@@ -962,21 +1003,21 @@ function buildWaves(scIdx){
       if(kind===0){ // eastern Pacific entry, straight in from the right edge
         w.from=[880, 300+Math.round(Math.random()*140)]; w.wps=null;
       } else if(kind===1){ // wide south-east sweep, then a turn inland
-        w.from=southSpawn(690,800,900,985); w.wps=[[628,700]];
+        w.from=southSpawn(831,941,900,985); w.wps=[[769,700]];
       } else { // dogleg feint toward one shore, then the real target
-        w.from=southSpawn(450,550,895,980); w.wps=[ w.target==='chiba'? [428,560] : [566,560] ];
+        w.from=southSpawn(591,691,895,980); w.wps=[ w.target==='chiba'? [569,560] : [707,560] ];
       }
       return;
     }
     // Irregular routes that still start south of Hachijo (fair / night):
     if(kind===0){ // south-east start, passing east of Hachijo, then inland
-      w.from=southSpawn(440,530,905,990); w.wps=[[430,690]];
+      w.from=southSpawn(581,671,905,990); w.wps=[[571,690]];
     } else if(kind===1){ // south-west start, passing west of Hachijo via the Izu line
-      w.from=southSpawn(160,250,895,980); w.wps=[[238,690]];
+      w.from=southSpawn(301,391,895,980); w.wps=[[379,690]];
     } else { // dogleg feint AFTER passing Hachijo: bears toward the Boso side
       // (or, if Chiba is the real target, toward the bay mouth) and only
       // then turns for the target
-      w.from=southSpawn(285,395,890,980); w.wps=[ w.target==='chiba'? [300,520] : [452,540] ];
+      w.from=southSpawn(426,536,890,980); w.wps=[ w.target==='chiba'? [441,520] : [593,540] ];
     }
   });
   // ---- Further approach patterns (occasional; every bomber formation here
@@ -997,7 +1038,7 @@ function buildWaves(scIdx){
   if(evPatterns&&Math.random()<0.38){
     var lw=takeWave();
     if(lw){
-      var lc=[430+Math.round(Math.random()*28), 418+Math.round(Math.random()*28)]; // sea off the Boso / Chiba coast
+      var lc=[571+Math.round(Math.random()*28), 418+Math.round(Math.random()*28)]; // sea off the Boso / Chiba coast
       lw.pattern='loiter'; lw.wps=[lc];
       lw.loiter={cx:lc[0], cy:lc[1], r:13, left:11+Math.floor(Math.random()*6)}; // ~11–16 minutes on the circle
     }
@@ -1009,8 +1050,21 @@ function buildWaves(scIdx){
     var fw=takeWave();
     if(fw){
       fw.pattern='fuji';
-      fw.from=southSpawn(150,260,900,985); // far south-west start, west of Hachijo's longitude
-      fw.wps=[[168,545],[129,368]]; // Suruga Bay mouth, then Mt. Fuji (138.73E / 35.36N in board coords)
+      fw.from=southSpawn(291,401,900,985); // far south-west start, west of Hachijo's longitude
+      fw.wps=[[309,545],[270,368]]; // Suruga Bay mouth, then Mt. Fuji (138.73E / 35.36N in board coords)
+    }
+  }
+  // (3) The western detour: in over the Enshu coast, then north through
+  // the Ina and Matsumoto basins and across by Ueda before turning east
+  // into Kanto — the Shizuoka / Nagano posts (Hamamatsu, Iida, Matsumoto,
+  // Ueda, Nagano) carry the warning instead of the Boso line, and the
+  // Hamamatsu guns and fighters are the first that can engage it.
+  if(evPatterns&&Math.random()<0.30){
+    var ww=takeWave();
+    if(ww){
+      ww.pattern='west';
+      ww.from=southSpawn(198,314,900,985); // southern sea, south-west of Hachijo
+      ww.wps=[[104,498],[121,338],[144,192],[190,160]]; // Hamamatsu coast, Iida, Matsumoto, Ueda (board coords in the shifted window)
     }
   }
   if(scIdx===1){ waves[1].count=40; waves[3].count=36; }
@@ -1042,7 +1096,7 @@ function buildWaves(scIdx){
       target: pickInlandTarget(), count:6+Math.floor(Math.random()*4),
       label:'第5梯団', small:true, eastEntry:true});
   }
-  // (3) Carrier aircraft from Kashima-nada: in about four operations in
+  // (4) Carrier aircraft from Kashima-nada: in about four operations in
   // ten, a small carrier-borne strike comes in from the NORTH-EAST over
   // the sea off Kashima — not from the south at all (an explicit exception
   // like the eastern light flight above). It crosses Kashima-nada, aims at
@@ -1051,7 +1105,7 @@ function buildWaves(scIdx){
   if(evPatterns&&mSize!=='small'&&Math.random()<0.42){
     var kTargets=['utsunomiya','omiya','chiba','tokyo'];
     waves.push({at:24+Math.floor(Math.random()*16), from:[884, 196+Math.round(Math.random()*64)],
-      wps:[[571,240]], // Kashima-nada (141.4E / 36.0N in board coords)
+      wps:[[712,240]], // Kashima-nada (141.4E / 36.0N in board coords)
       target:kTargets[Math.floor(Math.random()*kTargets.length)],
       count:8+Math.floor(Math.random()*7),
       label:'第'+(waves.length+1)+'梯団', small:true, kashima:true});
@@ -1893,7 +1947,7 @@ function mkCell(grid, key, name, sub){
 // Final layout: observation-post boards flank the map — eastern/northern posts on the
 // left board, southern/western posts on the right board. Radar-Otsu lives on the map
 // and its floor board; Radar-Ko lives in the strip directly under the map.
-var POSTS_LEFT=['銚子監視哨','佐原監視哨','東金監視哨','佐倉監視哨','松戸監視哨','千葉監視哨','日立監視哨','大洗監視哨','鹿島監視哨','一宮監視哨','富津監視哨','宇都宮監視哨','古河監視哨','下妻監視哨','土浦監視哨','成田監視哨','熊谷監視哨','川越監視哨','水戸監視哨','北茨城監視哨','足利監視哨','沼田監視哨','日光監視哨','大田原監視哨'];
+var POSTS_LEFT=['銚子監視哨','佐原監視哨','東金監視哨','佐倉監視哨','松戸監視哨','千葉監視哨','日立監視哨','大洗監視哨','鹿島監視哨','一宮監視哨','富津監視哨','宇都宮監視哨','古河監視哨','下妻監視哨','土浦監視哨','成田監視哨','熊谷監視哨','川越監視哨','水戸監視哨','北茨城監視哨','足利監視哨','沼田監視哨','日光監視哨','大田原監視哨','長野監視哨','松本監視哨','上田監視哨','長岡監視哨','柏崎監視哨','会津若松監視哨'];
 function buildRoom(){
   var gl=$('infoGridL'), gr=$('infoGridR'); if(!gl||!gr) return;
   gl.innerHTML=''; gr.innerHTML=''; LAMPELS={}; CELLDATA={}; CELLBOX={};
@@ -2088,10 +2142,15 @@ function drawMap(){
   // lat/lon graticule — meridians 138–142E, parallels 35–37N, exactly as a topographic sheet
   ctx.strokeStyle='rgba(216,210,184,0.13)'; ctx.lineWidth=1;
   [138,139,140,141,142].forEach(function(lon){ var a=LL(lon,37.6), b=LL(lon,34.5); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); });
-  [35,36,37].forEach(function(lat){ var a=LL(137.55,lat), b=LL(142.75,lat); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); });
-  // landmass — coastline traced from real lat/lon (COAST), closed along the north/west frame
+  [35,36,37].forEach(function(lat){ var a=LL(137.10,lat), b=LL(142.30,lat); ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke(); });
+  // landmass — coastline traced from real lat/lon (COAST); the land then runs
+  // to the WEST frame (Gifu / Aichi side is land), up the west edge only as
+  // far as Toyama Bay, and follows the Sea of Japan coast (NW_COAST) to the
+  // top frame, so the north-western corner stays sea.
   ctx.fillStyle=dark?'#2e3328':'#3a3f2f';
-  ctx.beginPath(); trace(COAST); ctx.lineTo(0,MH); ctx.lineTo(0,0); ctx.lineTo(LL(141.02,37.60)[0],0); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); trace(COAST); ctx.lineTo(0,LL(137.12,34.64)[1]); ctx.lineTo(0,LL(137.10,36.78)[1]);
+  NW_COAST.forEach(function(p){ var a=LL(p[0],p[1]); ctx.lineTo(a[0],a[1]); });
+  ctx.lineTo(LL(141.02,37.60)[0],0); ctx.closePath(); ctx.fill();
   ctx.strokeStyle='rgba(230,223,194,0.6)'; ctx.lineWidth=1.4; ctx.stroke();
   // Izu-Oshima island
   ctx.beginPath(); trace(OSHIMA); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -2125,16 +2184,35 @@ function drawMap(){
   ctx.fillStyle='rgba(58,63,47,0.9)'; ctx.beginPath(); ctx.moveTo(410,588); ctx.lineTo(434,574); ctx.lineTo(476,578); ctx.lineTo(488,594); ctx.lineTo(452,606); ctx.lineTo(418,602); ctx.closePath(); ctx.fill();
   // labels — seas, bays, peninsulas, prefectures, graticule
   ctx.fillStyle='rgba(216,210,184,0.55)'; ctx.font='11px sans-serif';
-  ctx.fillText('太平洋',724,236); ctx.fillText('鹿島灘',676,44); ctx.fillText('房総半島',412,392); ctx.fillText('東京湾',342,400);
-  ctx.fillText('相模湾',202,442); ctx.fillText('駿河湾',84,462); ctx.fillText('三浦半島',234,408); ctx.fillText('伊豆半島',130,462); ctx.fillText('伊豆大島',196,478);
+  // place names are anchored by real lon/lat, so they follow the board window
+  var lb;
+  lb=LL(141.80,36.02); ctx.fillText('太平洋',lb[0],lb[1]);
+  lb=LL(142.03,36.98); ctx.fillText('鹿島灘',lb[0],lb[1]);
+  lb=LL(140.44,35.24); ctx.fillText('房総半島',lb[0],lb[1]);
+  lb=LL(140.02,35.20); ctx.fillText('東京湾',lb[0],lb[1]);
+  lb=LL(139.17,34.99); ctx.fillText('相模湾',lb[0],lb[1]);
+  lb=LL(138.46,34.89); ctx.fillText('駿河湾',lb[0],lb[1]);
+  lb=LL(139.36,35.16); ctx.fillText('三浦半島',lb[0],lb[1]);
+  lb=LL(138.74,34.89); ctx.fillText('伊豆半島',lb[0],lb[1]);
+  lb=LL(139.14,34.81); ctx.fillText('伊豆大島',lb[0],lb[1]);
+  lb=LL(137.45,37.05); ctx.fillText('日本海',lb[0],lb[1]);
+  lb=LL(137.32,36.90); ctx.fillText('富山湾',lb[0],lb[1]);
   ctx.fillText('南方洋上 ― 八丈島方面（乙情報盤に表示）',470,592);
   ctx.fillText('八丈島（別枠・南方約290km）',HACHIJO_INSET.x-6,HACHIJO_INSET.y+HACHIJO_INSET.h+13);
   ctx.fillStyle='rgba(216,210,184,0.40)'; ctx.font='12px serif';
-  ctx.fillText('茨城',426,44); ctx.fillText('栃木',326,72); ctx.fillText('群馬',172,112); ctx.fillText('埼玉',234,222);
-  ctx.fillText('千葉',426,222); ctx.fillText('神奈川',172,352); ctx.fillText('山梨',44,282); ctx.fillText('静岡',8,430); ctx.fillText('長野方面',4,132);
+  lb=LL(140.53,36.98); ctx.fillText('茨城',lb[0],lb[1]);
+  lb=LL(139.92,36.84); ctx.fillText('栃木',lb[0],lb[1]);
+  lb=LL(138.99,36.64); ctx.fillText('群馬',lb[0],lb[1]);
+  lb=LL(139.37,36.09); ctx.fillText('埼玉',lb[0],lb[1]);
+  lb=LL(140.53,36.09); ctx.fillText('千葉',lb[0],lb[1]);
+  lb=LL(138.99,35.44); ctx.fillText('神奈川',lb[0],lb[1]);
+  lb=LL(138.22,35.79); ctx.fillText('山梨',lb[0],lb[1]);
+  lb=LL(138.00,35.05); ctx.fillText('静岡',lb[0],lb[1]);
+  lb=LL(137.98,36.54); ctx.fillText('長野方面',lb[0],lb[1]);
+  lb=LL(138.60,37.12); ctx.fillText('新潟方面',lb[0],lb[1]);
   ctx.font='10px sans-serif'; ctx.fillStyle='rgba(216,210,184,0.55)';
-  [138,139,140,141,142,143].forEach(function(lon){ var a=LL(lon,34.1); ctx.fillText('東経'+lon+'°',a[0]-16,H-6); });
-  [35,36,37].forEach(function(lat){ var a=LL(137.95,lat); ctx.fillText('北緯'+lat+'°',6,a[1]-4); });
+  [138,139,140,141,142].forEach(function(lon){ var a=LL(lon,34.1); ctx.fillText('東経'+lon+'°',a[0]-16,H-6); });
+  [35,36,37].forEach(function(lat){ var a=LL(137.10,lat); ctx.fillText('北緯'+lat+'°',6,a[1]-4); });
   var toneLbl=LL(140.45,35.99); ctx.fillText('利根川',toneLbl[0],toneLbl[1]);
   // reference towns (real positions) for orientation, like names printed on a topographic sheet
   ctx.fillStyle='rgba(230,223,194,0.45)';
@@ -2156,14 +2234,14 @@ function drawMap(){
       ctx.fillStyle='#ffd9a0'; ctx.shadowColor='#ff9a3c'; ctx.shadowBlur=13;
       ctx.beginPath(); ctx.arc(a.x,a.y,6.5,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0;
     }
-    ctx.fillStyle='#cfd6da'; ctx.font='10px sans-serif'; ctx.fillText(a.name.replace('高射',''),a.x+8,a.y-6);
+    ctx.fillStyle='#cfd6da'; ctx.font='10px sans-serif'; ctx.fillText(a.name.replace('高射砲隊','高射').replace('高射砲','').replace('高射',''),a.x+8,a.y-6);
   });
   // --- sensor network (historical layout) ---
   // radar Ko fence line
   var koLit=G && G.t<G.koLitUntil;
   ctx.strokeStyle=koLit?'rgba(255,59,38,0.95)':'rgba(193,154,46,0.45)'; ctx.setLineDash([2,5]); ctx.lineWidth=koLit?3:1.5;
   ctx.beginPath(); KO_POINTS.forEach(function(p,i){ if(i===0) ctx.moveTo(p[0],p[1]); else ctx.lineTo(p[0],p[1]); }); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle='rgba(193,154,46,0.8)'; ctx.font='10px sans-serif'; ctx.fillText('電波警戒機（甲）警戒線',446,160);
+  ctx.fillStyle='rgba(193,154,46,0.8)'; ctx.font='10px sans-serif'; var kolb=LL(140.65,36.40); ctx.fillText('電波警戒機（甲）警戒線',kolb[0],kolb[1]);
   // radar Otsu stations + range
   RADARS.forEach(function(r){
     if(!r.offmap){ ctx.strokeStyle='rgba(127,176,201,0.16)';
@@ -2303,7 +2381,7 @@ function drawOtsuBoard(){
   // board too, with room to watch them approach the island line. No inset.
   // The board is taller (660px) so the mainland keeps a readable size:
   // the Kanto coast still spans roughly 350px vertically.
-  var O_LON_MIN=137.95, O_LON_MAX=143.15, O_LAT_MIN=31.40, O_LAT_MAX=37.20;
+  var O_LON_MIN=137.10, O_LON_MAX=142.30, O_LAT_MIN=31.40, O_LAT_MAX=37.20;
   var HACHIJO_POLY=[[139.70,33.15],[139.78,33.21],[139.89,33.18],[139.91,33.09],[139.84,33.02],[139.73,33.05]];
   function P2(lon,lat){ return [Math.round((lon-O_LON_MIN)/(O_LON_MAX-O_LON_MIN)*W2), Math.round((O_LAT_MAX-lat)/(O_LAT_MAX-O_LAT_MIN)*H2)]; }
   function fromMain(x,y){ var lon=LON_MIN+(x/MW)*(LON_MAX-LON_MIN); var lat=LAT_MAX-(y/MH)*(LAT_MAX-LAT_MIN); return P2(lon,lat); }
@@ -2311,14 +2389,17 @@ function drawOtsuBoard(){
   var dark=G&&G.scen.dark;
   c.fillStyle=dark?'#141d20':'#1e2e33'; c.fillRect(0,0,W2,H2);
   c.strokeStyle='rgba(216,210,184,0.12)'; c.lineWidth=1;
-  [138,139,140,141,142,143].forEach(function(lon){ var a=P2(lon,37.2),b=P2(lon,31.4); c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b[0],b[1]); c.stroke(); });
-  [32,33,34,35,36,37].forEach(function(lat){ var a=P2(137.95,lat),b=P2(143.15,lat); c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b[0],b[1]); c.stroke(); });
+  [138,139,140,141,142].forEach(function(lon){ var a=P2(lon,37.2),b=P2(lon,31.4); c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b[0],b[1]); c.stroke(); });
+  [32,33,34,35,36,37].forEach(function(lat){ var a=P2(137.10,lat),b=P2(142.30,lat); c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b[0],b[1]); c.stroke(); });
   c.fillStyle='rgba(216,210,184,0.5)'; c.font='9.5px sans-serif';
   [138,139,140,141,142].forEach(function(lon){ var a=P2(lon,31.4); c.fillText('東経'+lon+'°',a[0]-16,H2-5); });
-  [32,33,34,35,36,37].forEach(function(lat){ var a=P2(137.95,lat); c.fillText('北緯'+lat+'°',5,a[1]-4); });
+  [32,33,34,35,36,37].forEach(function(lat){ var a=P2(137.10,lat); c.fillText('北緯'+lat+'°',5,a[1]-4); });
   // mainland + Izu-Oshima at real positions in this window
   c.fillStyle=dark?'#293026':'#333a2b';
-  c.beginPath(); COAST.forEach(function(pt,i){ var a=P2(pt[0],pt[1]); if(i===0)c.moveTo(a[0],a[1]); else c.lineTo(a[0],a[1]); }); c.lineTo(0,H2); c.lineTo(0,0); c.lineTo(P2(141.02,37.60)[0],0); c.closePath(); c.fill();
+  c.beginPath(); COAST.forEach(function(pt,i){ var a=P2(pt[0],pt[1]); if(i===0)c.moveTo(a[0],a[1]); else c.lineTo(a[0],a[1]); });
+  c.lineTo(0,P2(137.12,34.64)[1]); c.lineTo(0,P2(137.10,36.78)[1]);
+  NW_COAST.forEach(function(pt){ var a=P2(pt[0],pt[1]); c.lineTo(a[0],a[1]); });
+  c.lineTo(P2(141.02,37.60)[0],0); c.closePath(); c.fill();
   c.strokeStyle='rgba(230,223,194,0.55)'; c.lineWidth=1.2; c.stroke();
   c.beginPath(); OSHIMA.forEach(function(pt,i){ var a=P2(pt[0],pt[1]); if(i===0)c.moveTo(a[0],a[1]); else c.lineTo(a[0],a[1]); }); c.closePath(); c.fill(); c.stroke();
   // Hachijojima — a real island on this board, at its real position in the south sea
@@ -2326,8 +2407,13 @@ function drawOtsuBoard(){
   var hj=P2(139.80,33.12);
   c.fillStyle='rgba(230,223,194,0.8)'; c.font='bold 11px serif'; c.fillText('八丈島',hj[0]+16,hj[1]+2);
   c.fillStyle='rgba(216,210,184,0.5)'; c.font='10px sans-serif';
-  c.fillText('太平洋',724,150); c.fillText('東京湾',330,318); c.fillText('房総半島',404,306); c.fillText('相模湾',196,352);
-  c.fillText('八丈島南方洋上',430,600);
+  var lb2;
+  lb2=P2(141.80,35.88); c.fillText('太平洋',lb2[0],lb2[1]);
+  lb2=P2(139.95,34.41); c.fillText('東京湾',lb2[0],lb2[1]);
+  lb2=P2(140.40,34.54); c.fillText('房総半島',lb2[0],lb2[1]);
+  lb2=P2(139.14,34.13); c.fillText('相模湾',lb2[0],lb2[1]);
+  lb2=P2(140.55,31.93); c.fillText('八丈島南方洋上',lb2[0],lb2[1]);
+  lb2=P2(137.45,37.05); c.fillText('日本海',lb2[0],lb2[1]);
   c.fillStyle='rgba(230,223,194,0.65)'; c.font='bold 11px serif';
   CITIES.forEach(function(city){ var a=fromMain(city.x,city.y); c.beginPath(); c.arc(a[0],a[1],4,0,Math.PI*2); c.fill(); c.fillText(city.name,a[0]+7,a[1]+3); });
   RADARS.forEach(function(r){
@@ -2910,7 +2996,7 @@ function tick(){
         var p=0.16*sc.fighterEff*(altDiff<800?1: altDiff<1800?0.4:0.08);
         // high altitude thins every Japanese fighter's performance — the
         // Ki-44 interceptor suffers least, the Ki-45 twin the most.
-        if(f.alt>=8000) p*= (f.id==='f1'?0.75 : f.id==='f2'?0.60 : f.id==='f4'?0.55 : 0.40);
+        if(f.alt>=8000) p*= (f.type.indexOf('二式単座')>=0?0.75 : f.type.indexOf('四式')>=0?0.60 : f.type.indexOf('一式')>=0?0.55 : 0.40);
         else if(f.alt>=6500) p*=0.85;
         if(sc.dark&&f.id==='f3') p*=1.5; // night fighter bonus at night
         if(Math.random()<p){
@@ -3035,8 +3121,8 @@ function resolveBombing(e){
   // passing the Narita / Choshi side; a bomber wave flagged returnInland
   // swings north-west across the inland plain (Kumagaya – Chichibu – Otsuki)
   // and only then turns south for the open sea. Others fly straight out.
-  if(e.small) e.returnWps=[[560,300],[760,330],[940,345]];
-  else if(e.returnInland) e.returnWps=[[238,211],[188,242],[164,318],[178,432],[285,905]];
+  if(e.small) e.returnWps=[[701,300],[901,330],[1081,345]];
+  else if(e.returnInland) e.returnWps=[[379,211],[329,242],[305,318],[319,432],[426,905]];
   // --- Surprise second drop on the way home ---
   // Occasionally the formation is NOT empty after its first drop: it turns
   // off its withdrawal route and bombs a second, nearby city on the way
