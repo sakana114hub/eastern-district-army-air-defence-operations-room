@@ -118,6 +118,10 @@ canvas#map{width:100%;height:auto;display:block;background:#24333a;cursor:crossh
 .orderBadge{margin-top:6px;border:2px solid #8aa064;background:#26301c;color:#dff0bd;font-weight:700;font-size:12.5px;line-height:1.6;padding:6px 9px;letter-spacing:.04em}
 .orderBadge small{display:block;font-weight:400;font-size:11px;color:#b9cc92}
 .unit.ordered{border-color:#8aa064;box-shadow:inset 0 0 0 1px #8aa064,0 0 10px rgba(138,160,100,.35)}
+.batchbox{border:1px solid var(--line2);padding:8px 9px;margin-bottom:8px;background:#141511}
+.batchbox .bh{font-size:12.5px;font-weight:700;color:var(--paper);letter-spacing:.06em;margin-bottom:5px}
+.fcheck{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;color:var(--paper);cursor:pointer;white-space:nowrap}
+.fcheck input{accent-color:#8aa064;width:15px;height:15px;cursor:pointer;margin:0}
 #dmgBanner{display:none;position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top,0px));z-index:600;width:min(680px,calc(100vw - 24px));background:#2e0f0b;border:3px solid #ff3b26;box-shadow:0 0 0 2px #7a1f16,0 16px 40px rgba(0,0,0,.75),0 0 26px rgba(255,59,38,.45);color:#ffe9e4;padding:12px 16px 13px;cursor:pointer;text-align:left}
 #dmgBanner.show{display:block;animation:dmgpulse 1s ease-in-out 3}
 #dmgBanner .dmg-kicker{font-family:var(--serif);letter-spacing:.28em;font-size:12px;color:#ffb3a8}
@@ -465,14 +469,14 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
     <section class="tabpage active" id="l-ops">
       <h2>作戦命令</h2>
       <div class="brief" id="briefText">敵大型機が接近中。監視艇・警戒機甲・乙・監視哨の報告は<strong>情報標示盤</strong>・<strong>甲情報盤</strong>・<strong>乙情報盤</strong>に上がり、進路は<strong>情報地図盤</strong>で読む。<strong>警報・迎撃・高射・放送</strong>を指揮せよ。<div class="sig">―― 東部軍管区司令部</div></div>
-      <p class="note">遊び方：①右「部隊」で発進 → ②情報地図盤をクリックし迎撃点 → ③高度を合わせる → ④「警報」「放送」の時機を決める。作戦は全編隊が遁走して盤外へ去るまで続く。</p>
+      <p class="note">遊び方：①右「部隊」で発進 → ②情報地図盤をクリックし迎撃点（複数隊は各隊にチェックを入れて一括指示もできる） → ③高度を合わせる → ④「警報」「放送」の時機を決める。迎撃点を指示しない隊は自動索敵で交戦するが撃墜率は落ちる。作戦は全編隊が遁走して盤外へ去るまで続く。</p>
       <p class="note">※ 音が出ます ― ブザー・サイレン・電話のベル・報告の読み上げが流れます。音響と読み上げは、画面上の「音響」「読み上げ」ボタンでいつでも切れます。</p>
     </section>
     <section class="tabpage" id="l-alert">
       <h2>警報発令 ― 地区別</h2>
       <div class="alertlamps" id="alertLamps"></div>
       <div id="alertBox"></div>
-      <p class="hint">目安：到達25〜35分前。空襲警報の間は管内の工場が止まるため、発令が早い／長いほど「生産停滞」として最終評価で減点される。遅すぎれば避難が間に合わない。目標が過ぎたら早めに解除せよ。</p>
+      <p class="hint">目安：到達25〜35分前。空襲警報の間は管内の工場が止まるため、発令が早い／長いほど「生産停滞」として最終評価で減点される。遅すぎれば避難が間に合わない。目標が過ぎたら早めに解除せよ。広域の関東地区・甲駿地区を発令すると、管内の地区別警報は自動的に解除され、広域警報に一本化される（解除の読み上げはない）。</p>
     </section>
     <section class="tabpage" id="l-radio">
       <h2>放送室 ― 日本放送協会</h2>
@@ -636,13 +640,20 @@ var REFTOWNS=[['鎌倉',139.55,35.319]];
 // 東部軍管区情報 broadcasts and per-district alert issuances (from June
 // 1945 alerts were issued/cancelled district by district): 関東地区 (a
 // broad area covering the whole region, so an alert there counts for any
-// target), 京浜地区 (the Tokyo–Kawasaki–Yokohama bay-side industrial
-// belt, named in JACAR's Eastern Army HQ situation report), 横須賀地区
-// (the Yokosuka naval arsenal / port area, whose target also falls under
-// Kanagawa), 甲駿地区 (Yamanashi + eastern Shizuoka) and 静岡地区
-// (Shizuoka / Suruga Bay — the southern approach corridor). District
-// names confirmed in the Tokyo air-raid diary kept in the Edo-Tokyo
-// Museum journal (甲駿・長野・東京・千葉・神奈川・横須賀・関東・静岡).
+// target), 横須賀地区 (the Yokosuka naval arsenal / port area, whose
+// target also falls under Kanagawa), 甲駿地区 (Yamanashi + eastern
+// Shizuoka) and 静岡地区 (Shizuoka / Suruga Bay — the southern approach
+// corridor). District names confirmed in the Tokyo air-raid diary kept
+// in the Edo-Tokyo Museum journal (甲駿・長野・東京・千葉・神奈川・
+// 横須賀・関東・静岡). （京浜地区 was dropped from the alert districts
+// at the player's request.)
+// Display names: on every alert surface a prefecture district is shown
+// with 地区 appended (東京地区) — see districtName(); the bare name is
+// kept only inside the 東部軍管区情報 wording (〜方面).
+// Wide-area districts: issuing an alert for a 広域 district (関東地区,
+// and 甲駿地区 for the districts it spans) silently absorbs — cancels
+// without any reading — the per-district alerts already in force inside
+// it; see WIDE_AREA_SUBSUMED / issueAlarm.
 // Game simplification: prefecture-level issuance is kept alongside the
 // historical districts, and 静岡地区・甲駿地区 hold no bombing target in
 // this game, so alerts there serve as approach warnings only. Each
@@ -660,7 +671,6 @@ var DISTRICTS=[
  {id:'yamanashi', name:'山梨', cities:'甲府方面'},
  {id:'nagano', name:'長野', cities:'長野・松本方面'},
  {id:'kanto', name:'関東地区', cities:'関東一円（広域）'},
- {id:'keihin', name:'京浜地区', cities:'東京・川崎・横浜（東京湾岸の工業地帯）'},
  {id:'yokosuka', name:'横須賀地区', cities:'横須賀・三浦半島（海軍工廠・軍港）'},
  {id:'kosun', name:'甲駿地区', cities:'甲府・富士・沼津方面（山梨と静岡東部）'},
  {id:'shizuoka', name:'静岡地区', cities:'静岡・清水・駿河湾沿岸（南方からの侵入経路）'},
@@ -669,10 +679,30 @@ function relevantDistricts(city){
   if(!city) return [];
   var out=[city.district];
   if(city.id==='yokosuka') out.push('kanagawa');
-  if(city.id==='tokyo'||city.id==='yokohama'||city.id==='kawasaki') out.push('keihin');
+  if(city.id==='kofu') out.push('kosun');
   if(out.indexOf('kanto')<0) out.push('kanto');
   return out;
 }
+// Alert display name: a prefecture district is always shown with 地区
+// appended (東京→東京地区), a district already named 〜地区 keeps its
+// name as-is. Used on the alert tab, the alert lamps and the log; the
+// spoken announcement builds the same phrase itself (alertSpeechText),
+// and the 東部軍管区情報 wording keeps the bare name (〜方面).
+function districtName(id){
+  var d=DISTRICTS.filter(function(x){return x.id===id})[0];
+  if(!d) return id;
+  return /地区$/.test(d.name)? d.name : d.name+'地区';
+}
+// Wide-area （一円） districts and the per-district alerts they absorb:
+// issuing an alert for one of these silently cancels — no siren, no
+// spoken reading, only a log line — every alert already in force for a
+// district inside it, because the wide alert now covers that ground.
+// 関東地区 spans the seven Kanto prefectures plus 横須賀地区； 甲駿地区
+// spans 山梨 and the 駿河 side of 静岡 (its 富士・沼津 corridor).
+var WIDE_AREA_SUBSUMED={
+  kanto:['ibaraki','tochigi','gunma','saitama','chiba','tokyo','kanagawa','yokosuka'],
+  kosun:['yamanashi','shizuoka']
+};
 function secondPending(e){ return !!(e&&e.secondStrike&&!e.secondStrike.done); }
 function activeTargetId(e){
   if(secondPending(e)) return e.secondStrike.target;
@@ -938,6 +968,7 @@ function newGame(scenIdx){
     scen:sc, scenIdx:scenIdx, t:0, running:false, over:false, speed:1, timeMode:'x1',
     enemies:[], kills:0, damage:0, falseAlarms:0, earlyCost:0, prodLoss:0,
     selectedEnemy:null, selectedFighter:null, placingFor:null,
+    checkedFighters:{}, placingGroup:null, // 一括指示：チェックした隊の集合と、グループ迎撃点の指示待ち
     alerts:{}, // districtId -> {level, sinceLevel2, sinceLevel1}
     spawnQueue:[], logEl:null, results:[], combatNotes:[],
     pending:[], // reports in transit (wireless / telephone delay)
@@ -955,14 +986,14 @@ function newGame(scenIdx){
       {id:'f6',name:'浜松教導飛行師団', base:'浜松飛行場', type:'四式戦闘機', x:50,y:564, homeX:50,homeY:564, status:'待機', alt:0, targetAlt:6000, ix:null,iy:null, fuel:100, readiness:100, kills:0},
     ],
     aa:[
-      {id:'a1',name:'高射第1中隊', place:'新宿・市ヶ谷', x:362,y:381, status:'待機', range:60},
-      {id:'a2',name:'高射第2中隊', place:'品川・臨海', x:362,y:394, status:'待機', range:60},
-      {id:'a3',name:'高射第3中隊', place:'横浜・鶴見', x:352,y:418, status:'待機', range:60},
-      {id:'a4',name:'高射第4中隊', place:'千葉・検見川', x:416,y:389, status:'待機', range:60},
-      {id:'a5',name:'高射第5中隊', place:'川口・荒川', x:360,y:358, status:'待機', range:60},
-      {id:'a6',name:'高射砲第1連隊', place:'浜松・三方原', x:50,y:550, status:'待機', range:60},
-      {id:'a7',name:'独立高射砲第1大隊', place:'新潟・港湾', x:246,y:-54, status:'待機', range:60},
-      {id:'a8',name:'甲府連隊高射砲隊', place:'甲府・市街', x:161,y:395, status:'待機', range:45},
+      {id:'a1',name:'高射第1中隊', place:'新宿・市ヶ谷', x:362,y:381, status:'待機', range:60, kills:0},
+      {id:'a2',name:'高射第2中隊', place:'品川・臨海', x:362,y:394, status:'待機', range:60, kills:0},
+      {id:'a3',name:'高射第3中隊', place:'横浜・鶴見', x:352,y:418, status:'待機', range:60, kills:0},
+      {id:'a4',name:'高射第4中隊', place:'千葉・検見川', x:416,y:389, status:'待機', range:60, kills:0},
+      {id:'a5',name:'高射第5中隊', place:'川口・荒川', x:360,y:358, status:'待機', range:60, kills:0},
+      {id:'a6',name:'高射砲第1連隊', place:'浜松・三方原', x:50,y:550, status:'待機', range:60, kills:0},
+      {id:'a7',name:'独立高射砲第1大隊', place:'新潟・港湾', x:246,y:-54, status:'待機', range:60, kills:0},
+      {id:'a8',name:'甲府連隊高射砲隊', place:'甲府・市街', x:161,y:395, status:'待機', range:45, kills:0},
     ],
     wavesSpawned:0,
   };
@@ -1741,7 +1772,7 @@ function speakEvent(text){
 // district named twice, then the alert. District names carry no 県／都
 // suffix anywhere (alert tab, 東部軍管区情報, and this reading alike):
 // a prefecture district is spoken with 地区 appended (千葉→千葉地区),
-// a district already named 〜地区 keeps its name as-is (京浜地区).
+// a district already named 〜地区 keeps its name as-is (甲駿地区).
 // Queued at alert priority: it never talks over a 東部軍管区情報
 // broadcast (it waits its turn behind one), and it is NOT passed
 // through speakEvent's throttle: an alert is
@@ -1857,7 +1888,7 @@ function renderAlerts(){
     var a=G?G.alerts[d.id]:null; var lv=a?a.level:0;
     var div=document.createElement('div'); div.className='district';
     var badge= lv===2?'<span class="badge l2">空襲警報 発令中</span>': lv===1?'<span class="badge l1">警戒警報 発令中</span>':'<span class="badge">警報なし</span>';
-    div.innerHTML='<div class="dh"><b>'+d.name+'</b>'+badge+'</div><p>管内：'+d.cities+(a&&a.level2At!=null?' ／ 空襲警報 発令後 '+Math.max(0,G.t-a.level2At)+'分':'')+'</p>';
+    div.innerHTML='<div class="dh"><b>'+districtName(d.id)+'</b>'+badge+'</div><p>管内：'+d.cities+(a&&a.level2At!=null?' ／ 空襲警報 発令後 '+Math.max(0,G.t-a.level2At)+'分':'')+'</p>';
     var row=document.createElement('div'); row.className='row';
     var b1=document.createElement('button'); b1.className='btn small'; b1.textContent='警戒警報'; b1.disabled=!G||!G.running||lv>=1;
     b1.onclick=function(){ issueAlarm(d.id,1); };
@@ -1871,13 +1902,13 @@ function renderAlerts(){
 }
 function issueAlarm(dist, level){
   var a=G.alerts[dist]||(G.alerts[dist]={level:0,level1At:null,level2At:null});
-  var dname=DISTRICTS.filter(function(d){return d.id===dist})[0].name;
+  var dname=districtName(dist);
   if(level===1){ a.level=1; a.level1At=G.t; sndSiren(1); speakAlert(dist,1); log(dname+'に <b>警戒警報</b> 発令。サイレンが「ウー」と一巡鳴り、発令板に緑燈が点る。灯火管制開始、避難準備。','warn'); }
   if(level===2){
     a.level=2; a.level2At=G.t; sndSiren(2); speakAlert(dist,2);
     // check if any enemy actually heading to this area; else false alarm cost.
     // 関東地区 counts for any target; 横須賀 also counts for 神奈川県 and vice versa;
-    // 京浜地区 counts for 東京・川崎・横浜 (see relevantDistricts).
+    // 甲駿地区 counts for 甲府 (see relevantDistricts).
     var threat=districtThreat(dist);
     if(!threat){ G.falseAlarms++; log(dname+'に <b>空襲警報</b> 発令 ― ただし同地域へ接近中の敵編隊は確認されず。空振りの恐れ。管内の工場は止まり、生産停滞が積み上がる。','bad'); }
     else {
@@ -1887,6 +1918,21 @@ function issueAlarm(dist, level){
       G.enemies.forEach(function(e){ var tid=activeTargetId(e); if(!tid||!e.detected) return; var c=cityById(tid); if(c&&(dist==='kanto'||relevantDistricts(c).indexOf(dist)>=0)){ var eta=distTo(e.x,e.y,c.x,c.y)/e.speed; if(eta<etaMin) etaMin=eta; } });
       if(etaMin>45) log(dname+' ― 最も近い敵編隊の到達まで推定 約'+Math.round(etaMin)+'分。避難は進むが、投弾まで警報を続ければその分だけ工場が止まり、<b>生産停滞として最終評価で減点</b>される。','warn');
     }
+  }
+  // Wide-area absorption: a 広域 （一円） alert silently cancels the
+  // per-district alerts already in force inside it — no siren and no
+  // spoken cancellation (the reading is skipped, as requested), only
+  // this log line. The wide alert itself covers the ground
+  // (relevantDistricts counts 関東 for every target and 甲駿 for 甲府）,
+  // so no protection is lost, and the absorbed districts stop accruing
+  // their own production loss.
+  if(level>=1 && WIDE_AREA_SUBSUMED[dist]){
+    var absorbed=[];
+    WIDE_AREA_SUBSUMED[dist].forEach(function(sub){
+      var sa=G.alerts[sub];
+      if(sa&&sa.level>0){ sa.level=0; sa.level1At=null; sa.level2At=null; absorbed.push(districtName(sub)); }
+    });
+    if(absorbed.length) log(dname+'の発令に伴い、管内の '+absorbed.join('・')+' の警報は自動的に解除され、広域警報に一本化された。');
   }
   if(level===0){ var prevLevel=a.level; a.level=0; a.level1At=null; a.level2At=null; if(prevLevel===1||prevLevel===2) speakAlertCancel(dist, prevLevel); log(dname+' 警報解除。'); }
   renderAlerts(); renderRoom();
@@ -1901,6 +1947,7 @@ function fighterInfoText(f){
   else if(f.status!=='待機'&&f.status!=='帰投中'&&f.alt<f.targetAlt) s+=' ／ 上昇中 ― 指示高度まで約'+Math.max(1,Math.round(climbEta(f)))+'分（史実上昇性能）';
   else if(f.status!=='待機'&&f.status!=='帰投中'&&f.alt>f.targetAlt) s+=' ／ 降下中';
   if(f.ix!=null) s+=' ／ 【迎撃点 指示済】会合点へ飛行中';
+  else if(f.status!=='待機'&&f.status!=='帰投中'&&f.status!=='補給中') s+=' ／ 自動索敵中（迎撃点未指示 ― 撃墜率は指示時の約半分）';
   return s;
 }
 // Live per-minute refresh of altitude / fuel / status text without rebuilding
@@ -1931,6 +1978,38 @@ function renderFighters(){
   head.textContent='同時発進数に上限はない。夜間・荒天でも、出動可能な全戦隊が発進できる。'+
     '燃料は上昇・交戦で速く減り、残り約22%で帰還予備として自動帰還。着陸後は補給・整備に約16分かかる。';
   box.appendChild(head);
+  // ---- 一括迎撃指示: check several airborne squadrons, then give them
+  // all the same intercept point with one map click and the same
+  // altitude with the batch buttons. The selection lives in
+  // G.checkedFighters so it survives the per-action re-renders. ----
+  var airborne=G.fighters.filter(function(f){ return f.status!=='待機'&&f.status!=='帰投中'&&f.status!=='補給中'; });
+  var checked=airborne.filter(function(f){ return G.checkedFighters[f.id]; });
+  var bb=document.createElement('div'); bb.className='batchbox';
+  var bh=document.createElement('div'); bh.className='bh'; bh.textContent='一括迎撃指示 ― チェックした隊へ同時指示'; bb.appendChild(bh);
+  var bp=document.createElement('p'); bp.className='hint'; bp.style.margin='0 0 6px';
+  var altTxt='';
+  if(checked.length){
+    var sameAlt=checked.every(function(f){ return f.targetAlt===checked[0].targetAlt; });
+    altTxt=' 選択中の指示高度：'+(sameAlt? checked[0].targetAlt+'m' : '隊ごとに異なる')+'。';
+  }
+  bp.textContent='出動中の隊にチェックを入れると、選んだ全隊へ同じ迎撃点・高度を一度に指示できる。現在 '+checked.length+'隊を選択中。'+altTxt+
+    '迎撃点未指示の隊は自動索敵で敵を追って交戦するが、捕捉が遅れる分、撃墜率は指示迎撃の約半分に落ちる。';
+  bb.appendChild(bp);
+  var brow=document.createElement('div'); brow.className='row';
+  function bmk(label, fn, dis){ var b=document.createElement('button'); b.className='btn small'; b.textContent=label; b.disabled=!!dis||!G.running; b.onclick=function(ev){ ev.stopPropagation(); fn(); }; return b; }
+  brow.appendChild(bmk(G.placingFor==='__group__'? '情報地図盤をクリック…（一括 '+checked.length+'隊）' : 'チェックした全隊に迎撃点を指示（'+checked.length+'隊）', function(){
+    if(G.placingFor==='__group__'){ G.placingFor=null; G.placingGroup=null; renderFighters(); drawMap(); return; }
+    G.placingGroup=checked.map(function(f){ return f.id; });
+    G.placingFor='__group__';
+    renderFighters(); drawMap();
+    log('一括指示 ― '+checked.map(function(f){ return f.name; }).join('・')+' の迎撃点を情報地図盤上で指示せよ。選んだ全隊に同じ会合点が入る。');
+  }, checked.length===0));
+  brow.appendChild(bmk('高度 一括 +1000', function(){ checked.forEach(function(f){ f.targetAlt=Math.min(10000,f.targetAlt+1000); }); log('一括指示 ― '+checked.map(function(f){ return f.name; }).join('・')+' の指示高度を一括で +1000m に変更。'); renderFighters(); }, checked.length===0));
+  brow.appendChild(bmk('高度 一括 −1000', function(){ checked.forEach(function(f){ f.targetAlt=Math.max(1000,f.targetAlt-1000); }); log('一括指示 ― '+checked.map(function(f){ return f.name; }).join('・')+' の指示高度を一括で −1000m に変更。'); renderFighters(); }, checked.length===0));
+  brow.appendChild(bmk('出動中の全隊をチェック', function(){ airborne.forEach(function(f){ G.checkedFighters[f.id]=true; }); renderFighters(); }, airborne.length===0||checked.length===airborne.length));
+  brow.appendChild(bmk('チェックを全て外す', function(){ G.checkedFighters={}; if(G.placingFor==='__group__'){ G.placingFor=null; G.placingGroup=null; } renderFighters(); }, checked.length===0));
+  bb.appendChild(brow);
+  box.appendChild(bb);
   G.fighters.forEach(function(f){
     var div=document.createElement('div'); div.className='unit'+(G.selectedFighter===f.id?' sel':'')+(f.ix!=null?' ordered':''); div.id='fcard-'+f.id;
     var block=scrambleBlock(f);
@@ -1940,6 +2019,16 @@ function renderFighters(){
       '<div class="orderBadge" id="forder-'+f.id+'" style="display:'+(f.ix!=null?'block':'none')+'">迎撃点 指示済 ― 会合点へ飛行中<small>情報地図盤に◎印と戦隊名で表示中。変える場合は下の「迎撃点を変更（指示済）」から</small></div>'+
       '<p class="hint">上昇力（史実）：'+(CLIMB_SPEC[f.id]||'')+'</p>'+
       (block&&f.status==='待機'? '<p class="hint" style="color:var(--amber)">発進不可 ― '+block+'</p>':'');
+    if(f.status!=='待機'&&f.status!=='帰投中'&&f.status!=='補給中'){
+      var cbRow=document.createElement('div'); cbRow.style.margin='4px 0 2px';
+      var cbl=document.createElement('label'); cbl.className='fcheck';
+      var cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!!G.checkedFighters[f.id]; cb.disabled=!G.running;
+      cb.addEventListener('click',function(ev){ ev.stopPropagation(); });
+      cb.addEventListener('change',function(){ G.checkedFighters[f.id]=cb.checked; renderFighters(); });
+      cbl.appendChild(cb); cbl.appendChild(document.createTextNode('一括指示に含める'));
+      cbl.addEventListener('click',function(ev){ ev.stopPropagation(); });
+      cbRow.appendChild(cbl); div.appendChild(cbRow);
+    }
     var row=document.createElement('div'); row.className='row';
     function mk(label, fn, dis){ var b=document.createElement('button'); b.className='btn small'; b.textContent=label; b.disabled=!!dis||!G.running; b.onclick=function(ev){ ev.stopPropagation(); fn(); }; return b; }
     if(f.status==='待機') row.appendChild(mk('発進', function(){ scramble(f); }, !!block));
@@ -1956,18 +2045,33 @@ function renderFighters(){
 function scramble(f, silent){
   var block=scrambleBlock(f);
   if(block){ log(f.name+' 発進不可 ― '+block,'warn'); return; }
-  f.status='上昇中'; f.alt=0; f.fuelWarned=false; f.missReported=false; f.engagedOrder=false;
+  f.status='上昇中'; f.alt=0; f.fuelWarned=false; f.missReported=false; f.engagedOrder=false; f.autoContact=false;
   log(f.name+'（'+f.base+'）発進。目標高度 '+f.targetAlt+'m へ上昇開始 ― 史実の上昇性能では到達まで約'+Math.max(1,Math.round(climbEta(f)))+'分。高高度ほど上昇は鈍る。','good');
   if(!silent) speakEvent(f.name+'、発進');
-  if(f.ix==null) log(f.name+' 迎撃点未指示。地図クリックで会合点を指示せよ。','warn');
+  if(f.ix==null) log(f.name+' 迎撃点未指示 ― このままでは自動索敵で交戦し、撃墜率は指示時より落ちる。地図クリックで会合点を指示せよ。','warn');
   renderFighters();
+}
+// AA effectiveness by posture: a battery that has taken its firing
+// posture （射撃準備完了） shoots at full effect; 警戒態勢 is caught
+// half-ready (×0.45) and 待機 — no posture taken at all — is far worse
+// (×0.15). The same multipliers drive both the per-minute shoot-down
+// rolls in the tick and are shown on each battery's card, so the cost
+// of leaving a battery unprepared is visible before it matters.
+function aaPostureMult(a){ return a.status==='射撃準備完了'? 1 : a.status==='警戒態勢'? 0.45 : 0.15; }
+function aaPostureLabel(a){
+  if(a.status==='射撃準備完了') return '撃墜効率：高 ― 射撃態勢完備（基準どおり）';
+  if(a.status==='警戒態勢') return '撃墜効率：中 ― 警戒態勢のみ。射撃準備完了の半分以下に低下';
+  return '撃墜効率：低 ― 待機のままでは態勢が取れておらず、射撃準備完了の約1/7に低下';
 }
 function renderAA(){
   var box=$('aaBox'); box.innerHTML='';
   if(!G){ box.innerHTML='<p class="note">作戦開始後に表示される。</p>'; return; }
+  var aaHead=document.createElement('p'); aaHead.className='hint';
+  aaHead.textContent='態勢で撃墜効率が大きく変わる：射撃準備完了＝高、警戒態勢＝半分以下、待機＝約1/7。敵が圏内に入る前に射撃準備を完了させよ。態勢の差は投弾時の弾幕効果にもそのまま出る。';
+  box.appendChild(aaHead);
   G.aa.forEach(function(a){
     var div=document.createElement('div'); div.className='unit';
-    div.innerHTML='<div class="uh"><b>'+a.name+'</b>'+(a.firing?'<span class="aa-firing">射撃中</span>':'<span>'+a.status+'</span>')+'</div><p>陣地：'+a.place+' ／ 有効射程圏 地図参照</p>';
+    div.innerHTML='<div class="uh"><b>'+a.name+'</b>'+(a.firing?'<span class="aa-firing">射撃中</span>':'<span>'+a.status+'</span>')+'</div><p>陣地：'+a.place+' ／ 有効射程圏 地図参照 ／ 撃墜 '+(a.kills||0)+'機</p><p class="hint">'+aaPostureLabel(a)+'</p>';
     var row=document.createElement('div'); row.className='row';
     function mk(label, st){ var b=document.createElement('button'); b.className='btn small'+(a.status===st?' active':''); b.textContent=label; b.disabled=!G.running; b.onclick=function(){ a.status=st; log(a.name+'（'+a.place+'）'+st+'。'); renderAA(); }; return b; }
     row.appendChild(mk('待機','待機')); row.appendChild(mk('警戒態勢','警戒態勢')); row.appendChild(mk('射撃準備完了','射撃準備完了'));
@@ -2225,7 +2329,7 @@ function renderRoom(){
   DISTRICTS.forEach(function(d){
     var a=G? G.alerts[d.id]:null, lv=a?a.level:0;
     var s=document.createElement('span'); if(lv>0) s.className='l'+lv;
-    s.textContent=d.name.replace('地区','')+(lv===2?' 警報':lv===1?' 警戒':' ―');
+    s.textContent=districtName(d.id)+(lv===2?' 警報':lv===1?' 警戒':' ―');
     al.appendChild(s);
   });
   var bs=$('bcRoomStat');
@@ -2767,9 +2871,20 @@ canvas.addEventListener('click',function(ev){
   if(!G) return;
   var r=canvas.getBoundingClientRect();
   var x=(ev.clientX-r.left)*(860/r.width), y=(ev.clientY-r.top)*(620/r.height);
+  if(G.placingFor==='__group__'){
+    // Batch order: the one clicked point goes to every checked squadron
+    // at once (their altitude is set with the batch altitude buttons).
+    var applied=[];
+    (G.placingGroup||[]).forEach(function(id){
+      var gf=G.fighters.filter(function(z){return z.id===id})[0];
+      if(gf&&gf.status!=='待機'&&gf.status!=='帰投中'&&gf.status!=='補給中'){ gf.ix=x; gf.iy=y; gf.missReported=false; gf.engagedOrder=false; gf.autoContact=false; if(gf.status==='上昇中'||gf.status==='迎撃中') gf.status='迎撃中'; applied.push(gf.name); }
+    });
+    if(applied.length) log(applied.join('・')+' <b>【一括・迎撃点 指示済】</b>会合点（地図座標 '+Math.round(x)+','+Math.round(y)+')へ向かえ ― '+applied.length+'隊に同一の迎撃点を指示。各隊のカードに「指示済」表示が出て、情報地図盤には◎印と戦隊名が残る。','good');
+    G.placingFor=null; G.placingGroup=null; renderFighters(); drawMap(); return;
+  }
   if(G.placingFor){
     var f=G.fighters.filter(function(z){return z.id===G.placingFor})[0];
-    if(f){ f.ix=x; f.iy=y; f.missReported=false; f.engagedOrder=false; if(f.status==='上昇中'||f.status==='迎撃中') f.status='迎撃中';
+    if(f){ f.ix=x; f.iy=y; f.missReported=false; f.engagedOrder=false; f.autoContact=false; if(f.status==='上昇中'||f.status==='迎撃中') f.status='迎撃中';
       log(f.name+' <b>【迎撃点 指示済】</b>会合点（地図座標 '+Math.round(x)+','+Math.round(y)+')へ向かえ ― 部隊カードに「指示済」表示が出て、情報地図盤には◎印と戦隊名が残る。','good'); }
     G.placingFor=null; renderFighters(); drawMap(); return;
   }
@@ -3343,6 +3458,13 @@ function tick(){
     if(f.fuel<=40&&!f.fuelWarned){ f.fuelWarned=true; log(f.name+' 燃料が残り40%を切った。帰還の時機を考えよ。','warn'); }
     if(f.fuel<=22&&f.status!=='帰投中'){ f.status='帰投中'; f.ix=null; log(f.name+' 燃料残少（帰還予備のみ）― 自動帰還する。着陸後は補給・整備に約16分を要す。','warn'); renderFighters(); return; }
     // combat: near an enemy, altitude close
+    // A squadron WITH an intercept order fights at full effectiveness.
+    // A squadron left without orders still searches on its own — it
+    // shadows the nearest detected formation (the movement code above)
+    // and engages when it finds it — but self-acquisition is slower and
+    // less sure than a well-judged ordered intercept, so its kill
+    // probability is cut to under half (×0.45).
+    var directed=f.ix!=null;
     G.enemies.forEach(function(e){
       // A formation still carrying a second load (secondPending) is a live
       // target again even though it has already bombed once; a formation
@@ -3351,8 +3473,10 @@ function tick(){
       if(e.bombed&&!secondPending(e)) return;
       var ed=distTo(f.x,f.y,e.x,e.y);
       if(ed<34){
+        if(!directed&&!f.autoContact){ f.autoContact=true; log(f.name+' 迎撃点未指示 ― 自動索敵により敵編隊を捕捉、交戦に入る。指示迎撃より撃墜率は低い。','warn'); }
         var altDiff=Math.abs(f.alt-e.alt);
         var p=0.16*sc.fighterEff*(altDiff<800?1: altDiff<1800?0.4:0.08);
+        if(!directed) p*=0.45; // 自動索敵：会敵点指示を受けた隊より撃墜率は大きく落ちる
         // high altitude thins every Japanese fighter's performance — the
         // Ki-44 interceptor suffers least, the Ki-45 twin the most.
         if(f.alt>=8000) p*= (f.type.indexOf('二式単座')>=0?0.75 : f.type.indexOf('四式')>=0?0.60 : f.type.indexOf('一式')>=0?0.55 : 0.40);
@@ -3361,7 +3485,7 @@ function tick(){
         if(Math.random()<p){
           var shot=Math.min(e.count, 1+Math.floor(Math.random()*3));
           e.count-=shot; e.losses+=shot; f.kills+=shot; G.kills+=shot; f.engagedOrder=true; if(secondPending(e)) e.engagedMin2++; else e.engagedMin++;
-          log(f.name+' 会敵 ― 敵機 '+shot+'機を撃墜・撃破（編隊残 '+e.count+'機）','good');
+          log(f.name+(directed?' 会敵':' 自動索敵で会敵')+' ― 敵機 '+shot+'機を撃墜・撃破（編隊残 '+e.count+'機）','good');
         } else if(Math.random()<0.35){
           if(secondPending(e)) e.engagedMin2++; else e.engagedMin++;
           f.engagedOrder=true;
@@ -3405,6 +3529,25 @@ function tick(){
     if(firing&&!a.firing){ log(a.name+'（'+a.place+'）射撃開始 ― 圏内の敵編隊に弾幕射撃。','warn'); speakEvent(a.name+'、射撃中'); }
     if(firing!==!!a.firing) aaChanged=true;
     a.firing=firing;
+    // Shoot-down rolls while the battery is firing: the chance rides on
+    // the battery's posture (aaPostureMult — 射撃準備完了 1 / 警戒態勢
+    // 0.45 / 待機 0.15), so a battery caught without its posture taken
+    // still fires its barrage but rarely brings anything down. High
+    // formations are harder for the guns to reach at any posture.
+    if(firing){
+      G.enemies.forEach(function(e){
+        if(e.gone||e.count<=0) return;
+        if(e.bombed&&!secondPending(e)) return;
+        if(distTo(e.x,e.y,a.x,a.y)>=a.range) return;
+        var p=0.085*sc.aaEff*aaPostureMult(a);
+        if(e.alt>=8000) p*=0.45; else if(e.alt>=6500) p*=0.7;
+        if(Math.random()<p){
+          e.count-=1; e.losses+=1; G.kills+=1; a.kills=(a.kills||0)+1;
+          log(a.name+'（'+a.place+'）<b>敵機 1機を撃墜</b> ― 態勢：'+a.status+'（編隊残 '+e.count+'機）','good');
+          aaChanged=true;
+        }
+      });
+    }
   });
   if(aaChanged) renderAA();
   droneUpdate(); // the bombers' low drone over Tokyo, while they are overhead
@@ -3548,15 +3691,16 @@ function resolveBombing(e){
     if(bcFactor<=0.86) G.goodBroadcasts++;
   }
   // --- AA ---
-  var aaFactor=1, aaReady=0, aaNear=0;
+  var aaFactor=1, aaReady=0, aaAlert=0, aaNear=0;
   G.aa.forEach(function(u){
     if(distTo(u.x,u.y,tgt.x,tgt.y)<u.range+30){
       aaNear++;
       if(u.status==='射撃準備完了') aaReady++;
+      else if(u.status==='警戒態勢') aaAlert++;
     }
   });
-  if(aaNear>0){ aaFactor = 1 - (aaReady/aaNear)*0.34*sc.aaEff - ((aaNear-aaReady)/aaNear)*0.05; }
-  var aaNote = aaNear===0? '目標周辺に高射砲隊なし' : '高射砲 '+aaNear+'個中隊圏内、射撃準備完了 '+aaReady+'個 ― 弾幕により投弾精度低下';
+  if(aaNear>0){ aaFactor = 1 - ((aaReady*0.34 + aaAlert*0.16)/aaNear)*sc.aaEff - ((aaNear-aaReady-aaAlert)/aaNear)*0.05; }
+  var aaNote = aaNear===0? '目標周辺に高射砲隊なし' : '高射砲 '+aaNear+'個中隊圏内（射撃準備完了 '+aaReady+'・警戒態勢 '+aaAlert+'・待機 '+(aaNear-aaReady-aaAlert)+'）― 弾幕により投弾精度低下。態勢を取っていない中隊は撃墜・弾幕とも大幅に低下';
   // --- Fighter disruption ---
   var disr = Math.min(0.45, e.engagedMin*0.06*sc.fighterEff);
   var fightNote = e.engagedMin>0? '戦闘機隊の迎撃により編隊は攪乱され、投弾精度が低下（交戦 '+e.engagedMin+'分）':'戦闘機隊の迎撃なし ― 敵は安定した進路で投弾';
@@ -3617,12 +3761,12 @@ function resolveSecondBombing(e){
     bcFactor=Math.max(0.72,Math.min(1.05,bcFactor));
   }
   // --- AA around the second target ---
-  var aaFactor=1, aaReady=0, aaNear=0;
+  var aaFactor=1, aaReady=0, aaAlert=0, aaNear=0;
   G.aa.forEach(function(u){
-    if(distTo(u.x,u.y,tgt.x,tgt.y)<u.range+30){ aaNear++; if(u.status==='射撃準備完了') aaReady++; }
+    if(distTo(u.x,u.y,tgt.x,tgt.y)<u.range+30){ aaNear++; if(u.status==='射撃準備完了') aaReady++; else if(u.status==='警戒態勢') aaAlert++; }
   });
-  if(aaNear>0){ aaFactor = 1 - (aaReady/aaNear)*0.34*sc.aaEff - ((aaNear-aaReady)/aaNear)*0.05; }
-  var aaNote = aaNear===0? '目標周辺に高射砲隊なし' : '高射砲 '+aaNear+'個中隊圏内、射撃準備完了 '+aaReady+'個 ― 弾幕により投弾精度低下';
+  if(aaNear>0){ aaFactor = 1 - ((aaReady*0.34 + aaAlert*0.16)/aaNear)*sc.aaEff - ((aaNear-aaReady-aaAlert)/aaNear)*0.05; }
+  var aaNote = aaNear===0? '目標周辺に高射砲隊なし' : '高射砲 '+aaNear+'個中隊圏内（射撃準備完了 '+aaReady+'・警戒態勢 '+aaAlert+'・待機 '+(aaNear-aaReady-aaAlert)+'）― 弾幕により投弾精度低下。態勢を取っていない中隊は撃墜・弾幕とも大幅に低下';
   // --- Fighter disruption during the second approach ---
   var em2=e.engagedMin2||0;
   var disr = Math.min(0.45, em2*0.06*sc.fighterEff);
