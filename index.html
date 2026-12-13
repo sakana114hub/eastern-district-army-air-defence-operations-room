@@ -549,7 +549,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
       <h2 class="mt">警戒網</h2>
       <div class="sensor"><div class="sh"><b>特設監視艇</b><span>早い／曖昧</span></div><p>機数は概数、高度は不明。襲われ通信途絶も。</p></div>
       <div class="sensor"><div class="sh"><b>電波警戒機・乙（乙情報盤）／甲（甲情報盤）</b><span>乙は高度測定可（誤差あり）／甲は高度測定不能</span></div><p>乙は距離・方位に加え高度も測定する（誤差を含む。荒天時は測定不能、または誤差が非常に大きい）。甲は通過の事実のみで高度は測れない。乙は内陸へ入るほど位置・高度とも粗く不安定になる。</p></div>
-      <div class="sensor"><div class="sh"><b>防空監視哨</b><span>正確／遅い</span></div><p>哨所周辺のみ。夜間・悪天候で精度低下。敵味方の判明は監視哨の目視確認による ― 判明するまで、監視艇・電探の報告はすべて敵味方不明として上がる。</p></div>
+      <div class="sensor"><div class="sh"><b>防空監視哨</b><span>正確／遅い</span></div><p>哨所周辺のみ。夜間・悪天候で精度低下。敵味方の判明は監視哨の目視確認による ― 判明するまで、監視艇・電探の報告はすべて敵味方不明として上がる。ただし電探（甲・乙）は作戦開始から約40分を過ぎると、判明していなくてもすべて敵として報告する（監視哨・監視艇は従来どおり）。</p></div>
       <div id="sensorBox"></div>
     </section>
     <section class="tabpage" id="r-log">
@@ -1616,13 +1616,13 @@ function reportPlaceShort(rep,e,bi){
   return bi? String(bi.place||'').replace('付近','') : '';
 }
 function reportSpeechText(rep,e,bi){
-  if(rep.type==='ko') return '警戒線、敵味方不明、通過';
+  if(rep.type==='ko') return radarCallsEnemy(e)? '警戒線、敵、通過' : '警戒線、敵味方不明、通過';
   var place=reportPlaceShort(rep,e,bi);
   if(rep.soundOnly||(bi&&bi.sound)){
     var snd=(bi&&bi.sound)||(rep.sound||'');
     return place+'、敵味方不明、ばくおん'+(snd==='大'?'だい':'しょう');
   }
-  var parts=[place, e.intel.identified? '敵':'敵味方不明'];
+  var parts=[place, (rep.type==='radar'? radarCallsEnemy(e) : e.intel.identified)? '敵':'敵味方不明'];
   var sz=null;
   if(e.small) sz='小型';
   else if(rep.type==='post'||rep.type==='boat') sz='大型'; // posts and boats can tell the type; radar cannot, so it says nothing about size
@@ -1907,7 +1907,7 @@ function renderSensors(){
   else if(sc.badWx) html+='<li>荒天 ― 電探の誤差は増大（誤差係数 '+sc.radarErr+'）。<b>電探・乙の高度は測定不能になることが多く、測れても誤差が非常に大きい（±2600m以上）</b> ― 迎撃高度は幅を持って判断せよ</li>';
   else html+='<li>電探・乙の高度測定 ― 荒天でない場合は誤差付きで測れる（目安：通常 ±1100m前後、銚子・タチ20号は ±650m前後。曇天・内陸・小型機ではさらに大きい）</li>';
   html+='<li>電探は機材の都合で、基地ごとに<b>故障・調整で報告が途絶える</b>ことがある ― その間、その基地からの航跡・高度は入らない。探知そのものを見落とすこともあり、高度も晴天で掴めないことがある</li>';
-  html+='<li><b>敵味方の判明は監視哨の目視確認による</b> ― 監視艇・電探（甲・乙）の報告は、判明するまで<b>敵味方不明</b>として上がる。夜間・荒天では目視で確認できる割合が下がり、電探基地が故障・調整で抜けている間も確認が遅れるため、敵味方不明のままの報告が増える</li>';
+  html+='<li><b>敵味方の判明は監視哨の目視確認による</b> ― 監視艇・電探（甲・乙）の報告は、判明するまで<b>敵味方不明</b>として上がる。夜間・荒天では目視で確認できる割合が下がり、電探基地が故障・調整で抜けている間も確認が遅れるため、敵味方不明のままの報告が増える。ただし<b>電探（甲・乙）は作戦開始から約40分を過ぎると、判明していなくてもすべて敵として報告する</b>（監視哨・監視艇の報告は従来どおり）</li>';
   html+='<li>出撃制限：'+(sc.dark? '夜間は夜間戦闘機（第53戦隊・二式複座）のみ発進可。' : '昼間は全戦隊が発進可。')+(sc.badWx? '荒天のため同時に飛ばせるのは'+maxAirborne(sc)+'個戦隊まで。' : (sc.airLimit!=null&&sc.airLimit<4? '曇天のため同時に飛ばせるのは'+maxAirborne(sc)+'個戦隊まで。':''))+'燃料は上昇・交戦で速く減り（滞空 約45〜70分）、着陸後は補給・整備に約16分</li>';
   html+='<li>電波警戒機（甲）警戒線：'+KO_NAMES+' ― 通過の有無のみ。<b>甲は高度を測れない</b></li>';
   html+='<li>電探・乙は<b>内陸部で精度低下</b>（地形反射）― 位置・高度とも粗くなり、航跡は乱れ・途切れ、報告間隔も開く。内陸の追跡は監視哨の目視が要</li>';
@@ -2006,7 +2006,7 @@ function boardInfoFor(rep,e){
     var bt=BOATS.filter(function(b){return b.id===rep.boatId})[0];
     return {key:bt? bt.name : rep.name, foe: it.identified? '敵（推定）':'敵味方不明', size: e.small? '小型らしい':'大型らしい', place:(bt? bt.name+'付近' : '沖合'), alt:'不明', count:cnt, dir:dir, time:fmtClock()};
   }
-  if(rep.type==='ko') return {key:'甲警戒線', foe:'敵味方不明', size:'不明', place:'警戒線を通過（線上の位置のみ）', alt:'不明（甲は高度を測れない）', count:'不明', dir:'不明（侵入の事実のみ）', time:fmtClock()};
+  if(rep.type==='ko') return {key:'甲警戒線', foe: radarCallsEnemy(e)? '敵':'敵味方不明', size:'不明', place:'警戒線を通過（線上の位置のみ）', alt:'不明（甲は高度を測れない）', count:'不明', dir:'不明（侵入の事実のみ）', time:fmtClock()};
   if(rep.type==='radar'){
     var st=RADARS.filter(function(r){return r.name===rep.name})[0];
     var place=rep.name.replace('電探基地','');
@@ -2014,7 +2014,7 @@ function boardInfoFor(rep,e){
     var ralt;
     if(it.radarAlt!=null) ralt=fmtAltErr(it.radarAlt,it.radarAltErr)+(it.radarAltBad?'（荒天で誤差大）':'（電探・乙）');
     else ralt= (G&&G.scen&&(radarStorm(G.scen)||G.scen.badWx))? '不明（荒天で乙も高度測定不能）' : '不明（乙で高度を掴めず）';
-    return {key:rep.name, foe: it.identified? '敵（推定）':'敵味方不明', size:'不明（反射強度のみ）', place:place, alt:ralt, count:cnt, dir:dir, time:fmtClock()};
+    return {key:rep.name, foe: radarCallsEnemy(e)? '敵（推定）':'敵味方不明', size:'不明（反射強度のみ）', place:place, alt:ralt, count:cnt, dir:dir, time:fmtClock()};
   }
   if(rep.type==='post'){
     if(rep.soundOnly) return {key:rep.name, foe:'敵味方不明', size:'不明', place:rep.name.replace('監視哨','')+'付近', alt:'不明', count:'不明', dir:dir, sound:rep.sound, time:fmtClock()};
@@ -2618,6 +2618,15 @@ function pushTrack(e){
 // picture to cross-check against, so confirmation is slower then too.
 // The worse the conditions, the larger the share of reports that stay
 // 敵味方不明. Once confirmed, the formation is 敵 for every later report.
+// Radar identification rule (甲・乙 only): about 40 minutes into the
+// operation the radar chain stops reporting contacts as 敵味方不明 and
+// calls every contact 敵, whether or not an observation post has
+// confirmed it visually. Observation-post (and picket-boat) reports are
+// unaffected — they still say 敵味方不明 until the formation itself is
+// confirmed (it.identified), exactly as before.
+function radarCallsEnemy(e){
+  return !!(e && (e.intel.identified || (G && G.t>=40)));
+}
 function identChance(sc){
   var p=1;
   if(sc.dark&&sc.badWx) p=0.30;
@@ -2656,7 +2665,7 @@ function applyReport(rep){
     it.src.ko=true; it.lastSrc='電波警戒機（甲）';
     G.koLitUntil=G.t+9; sndNeon();
     setIntelErr(e,82);
-    log('<span class="src-tag">電探・甲</span>警戒線（'+KO_NAMES+'）のいずれかを'+(it.identified?'敵機':'敵味方不明の航空機')+'が<b>通過</b>。規模・機数・高度は<b>一切不明（甲は高度を測れない）</b>。侵入の事実のみ確実。','warn');
+    log('<span class="src-tag">電探・甲</span>警戒線（'+KO_NAMES+'）のいずれかを'+(radarCallsEnemy(e)?'敵機':'敵味方不明の航空機')+'が<b>通過</b>。規模・機数・高度は<b>一切不明（甲は高度を測れない）</b>。侵入の事実のみ確実。','warn');
   }
   if(rep.type==='radar'){
     // Radar Otsu (乙): range & bearing, count from echo strength (±30%),
@@ -2685,7 +2694,7 @@ function applyReport(rep){
       it.radarAlt=null; it.radarAltErr=null; it.radarAltBad=false;
       altTxt= stormR? '<b>高度は測定不能（夜間＋荒天 ― 電探・乙でも高度を測れない）</b>' : (sc.badWx? '<b>高度は測定不能（荒天 ― 電探・乙でも高度を測れない。この報告では高度不明）</b>' : '<b>高度は測定不能（この報告では電探・乙で高度を掴めず）</b>');
     }
-    log('<span class="src-tag">電探・乙</span>'+rep.name+'：'+(it.identified?'':'<b>敵味方不明</b> ― ')+'距離・方位を測定。反射強度より '+it.countLo+'〜'+it.countHi+'機と推定。'+altTxt+'。'+(stormR?' <b>夜間＋荒天で電探は著しく不正確</b> ― 雨の反射に埋もれ、航跡は大きく乱れる。一部基地（勝浦・千倉）は稼働せず。監視哨と監視艇が頼り。':(rf>=1.6?' <b>内陸部では地形反射で位置・高度が粗く不安定</b> ― 乙情報盤の航跡も乱れる。監視哨の確認が要る。':'')), first?'bad':'');
+    log('<span class="src-tag">電探・乙</span>'+rep.name+'：'+(radarCallsEnemy(e)?'':'<b>敵味方不明</b> ― ')+'距離・方位を測定。反射強度より '+it.countLo+'〜'+it.countHi+'機と推定。'+altTxt+'。'+(stormR?' <b>夜間＋荒天で電探は著しく不正確</b> ― 雨の反射に埋もれ、航跡は大きく乱れる。一部基地（勝浦・千倉）は稼働せず。監視哨と監視艇が頼り。':(rf>=1.6?' <b>内陸部では地形反射で位置・高度が粗く不安定</b> ― 乙情報盤の航跡も乱れる。監視哨の確認が要る。':'')), first?'bad':'');
   }
   if(rep.type==='post'){
     // Observation post at night or in bad weather: often it cannot SEE the
