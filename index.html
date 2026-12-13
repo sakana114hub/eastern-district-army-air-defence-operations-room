@@ -2907,7 +2907,12 @@ function drawOtsuBoard(){
   var any=false;
   if(G) G.enemies.forEach(function(e){
     if(!e.detected||!e.intel.src.radar) return;
-    var rawPts=(e.track&&e.track.length)? e.track : [{x:e.x,y:e.y}];
+    var rawAll=(e.track&&e.track.length)? e.track : [{x:e.x,y:e.y}];
+    // Lamps one hour old (game time) or older are dark — filtered here
+    // too, so a lamp expires on time even when no new lamp has been
+    // plotted since to prune it from the stored track. The fallback
+    // current-position point carries no timestamp and always shows.
+    var rawPts=rawAll.filter(function(pt){ return pt.t==null || G.t-pt.t<60; });
     // Draw at most the newest 15 lamps per formation (oldest first out);
     // the last point in this slice is always the latest position and
     // is drawn blinking below.
@@ -2919,7 +2924,8 @@ function drawOtsuBoard(){
     // so the trail reads as lit squares on graph paper. Several points
     // falling in one cell light that cell once. At most the newest 15
     // points per formation are shown (pushTrack caps the stored track
-    // the same way, oldest first out); the newest cell always blinks.
+    // the same way, oldest first out), and any lamp one hour old in
+    // game time or older is out; the newest cell always blinks.
     var CELL=22, seenCell={};
     pts.forEach(function(pt,i){
       var a=fromMain(pt.x,pt.y); var last=(i===pts.length-1);
@@ -3058,6 +3064,10 @@ function pushTrack(e){
   // readable recent track instead of filling the board. The newest
   // lamp is never removed by this trim — it stays and keeps blinking.
   if(e.track.length>15) e.track.splice(0, e.track.length-15);
+  // Age-out: a lamp also goes dark once it is one hour old in game
+  // time, on top of the 15-lamp cap. The newest lamp was plotted this
+  // cycle (age 0), so it is never removed here.
+  e.track=e.track.filter(function(p){ return G.t-p.t<60; });
 }
 // Friend-or-foe identification: a distant contact is only a contact. Picket
 // boats, the Ko fence and Radar Otsu can locate a formation but can never
