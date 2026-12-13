@@ -480,7 +480,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
     </section>
     <section class="tabpage" id="l-radio">
       <h2>放送室 ― 日本放送協会</h2>
-      <p class="note">原稿の到着まで約2分。その後の新報告は含まれない。</p>
+      <p class="note">原稿の到着まで約2分。その後の新報告は含まれない。送った原稿は、放送される前なら取り消せる。</p>
       <div id="bcRoomStat" class="bcstat">状態：待機中（原稿なし）</div>
       <div id="bcBox"></div>
       <p class="hint">早く流せば避難時間は増えるが概略に。警報との併用が有効。</p>
@@ -2504,7 +2504,10 @@ function renderBroadcast(){
   var b2=document.createElement('button'); b2.className='btn small red'; b2.textContent='「東部軍管区情報」を放送する';
   b2.disabled=!G||!G.running||!G.manuscript||!G.manuscript.ready;
   b2.onclick=function(){ doBroadcast(); };
-  row.appendChild(b1); row.appendChild(b2); box.appendChild(row);
+  var b3=document.createElement('button'); b3.className='btn small'; b3.textContent='原稿を取り消す';
+  b3.disabled=!G||!G.running||!G.manuscript;
+  b3.onclick=function(){ cancelManuscript(); };
+  row.appendChild(b1); row.appendChild(b2); row.appendChild(b3); box.appendChild(row);
   if(G&&G.broadcasts.length){
     var h=document.createElement('div'); h.className='bchist';
     h.innerHTML='<b style="color:var(--paper)">放送記録</b><br>'+G.broadcasts.map(function(bc){
@@ -2527,6 +2530,15 @@ function sendManuscript(){
     phase:bcPhaseOf(e), dir:compass8(e.vx,e.vy),
     countLo:e.intel.countLo, countHi:e.intel.countHi, alt:e.intel.alt, altErr:e.intel.altErr, altSrc:e.intel.altSrc };
   log('放送原稿を作成 ― '+e.label+'の現時点の情報をまとめ、伝令が廊下を走る。放送室到着まで約2分。','warn');
+  renderBroadcast(); renderRoom();
+}
+function cancelManuscript(){
+  // The manuscript is simply discarded: nothing is broadcast, and since
+  // only doBroadcast() ever appends to G.broadcasts, nothing is left in
+  // the 放送記録 either. A new manuscript can be sent afterwards.
+  if(!G||!G.manuscript) return;
+  G.manuscript=null;
+  log('放送原稿を取り消し ― 原稿は破棄され、放送は行われない。','warn');
   renderBroadcast(); renderRoom();
 }
 function doBroadcast(){
