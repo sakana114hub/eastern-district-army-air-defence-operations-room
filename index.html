@@ -2486,7 +2486,11 @@ function drawOtsuBoard(){
   var any=false;
   if(G) G.enemies.forEach(function(e){
     if(!e.detected||!e.intel.src.radar) return;
-    var pts=(e.track&&e.track.length)? e.track : [{x:e.x,y:e.y}];
+    var rawPts=(e.track&&e.track.length)? e.track : [{x:e.x,y:e.y}];
+    // Draw at most the newest 15 lamps per formation (oldest first out);
+    // the last point in this slice is always the latest position and
+    // is drawn blinking below.
+    var pts=rawPts.length>15? rawPts.slice(rawPts.length-15) : rawPts;
     any=true;
     c.strokeStyle='rgba(255,70,45,0.45)'; c.lineWidth=1.5; c.beginPath();
     pts.forEach(function(pt,i){ var a=fromMain(pt.x,pt.y); if(i===0)c.moveTo(a[0],a[1]); else c.lineTo(a[0],a[1]); }); c.stroke();
@@ -2598,6 +2602,11 @@ function pushTrack(e){
   if(!e.track) e.track=[];
   var j=(f-1)*16*(stormT?2.6:1);
   e.track.push({x:e.x+(Math.random()-0.5)*2*j, y:e.y+(Math.random()-0.5)*2*j, t:G.t});
+  // Per-formation cap: keep only the newest 15 Otsu lamps. Once a 16th
+  // lamp is plotted the oldest lamp goes out, so the trail stays a
+  // readable recent track instead of filling the board. The newest
+  // lamp is never removed by this trim — it stays and keeps blinking.
+  if(e.track.length>15) e.track.splice(0, e.track.length-15);
 }
 // Friend-or-foe identification: a distant contact is only a contact. Picket
 // boats, the Ko fence and Radar Otsu can locate a formation but can never
