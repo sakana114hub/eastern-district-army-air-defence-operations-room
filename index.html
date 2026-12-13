@@ -42,6 +42,12 @@ body{padding-bottom:max(env(safe-area-inset-bottom,0px),16px)}a{color:var(--acce
 .tabbar{display:flex;border-bottom:1px solid var(--line)}
 .tabbtn{flex:1;background:#171914;border:0;border-right:1px solid var(--line);color:var(--dim);padding:11px 4px;font-size:13px;letter-spacing:.08em}
 .tabbtn:last-child{border-right:0}.tabbtn.active{background:var(--panel2);color:#fff;border-bottom:3px solid var(--accent)}
+.subtabbar{display:flex;gap:6px;margin:0 0 10px}
+.subtabbtn{flex:1;background:#171914;border:1px solid var(--line);color:var(--dim);padding:8px 4px;font-size:13px;letter-spacing:.1em;cursor:pointer;font-family:inherit}
+.subtabbtn.active{background:var(--panel2);color:#fff;border-color:var(--accent)}
+.upage{display:none}.upage.active{display:block}
+.unitsStat{display:block;font-size:10px;line-height:1.5;color:#ffb27a;letter-spacing:.02em;font-weight:bold}
+#mDock .unitsStat{font-size:9px;line-height:1.3}
 .tabpage{display:none;padding:12px}.tabpage.active{display:block}
 .tabpage h2{font-family:var(--serif);font-size:14px;letter-spacing:.18em;margin:0 0 9px;color:var(--paper)}
 .note,.hint{font-size:12px;color:var(--dim);line-height:1.75}.hint{font-size:11.5px;color:var(--faint)}
@@ -434,7 +440,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
   <button data-mopen="L:l-ops"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>作戦</button>
   <button data-mopen="L:l-alert"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>警報</button>
   <button data-mopen="L:l-radio"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><rect x="3" y="8" width="18" height="12" rx="2"/><circle cx="8.5" cy="14" r="2"/><path d="M14 11h4M14 14.5h4M7 8l9-5"/></svg>放送<span class="m-badge" data-mbadge="radio">!</span></button>
-  <button data-mopen="R:r-units"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>部隊</button>
+  <button data-mopen="R:r-units"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>部隊<span class="unitsStat" style="display:none"></span></button>
   <button data-mopen="R:r-intel"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>情報</button>
   <button data-mopen="R:r-log"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>記録</button>
 </nav>
@@ -520,13 +526,21 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
       <div class="ibnote">ランプ：敵＝赤／味方＝青（いずれも点滅）／測れない項目は「不明」</div>
     </div>
     <div class="tabbar">
-      <button class="tabbtn active" data-tab="r-units">部隊</button>
+      <button class="tabbtn active" data-tab="r-units">部隊<span class="unitsStat" style="display:none"></span></button>
       <button class="tabbtn" data-tab="r-intel">情報</button>
       <button class="tabbtn" data-tab="r-log">記録</button>
     </div>
     <section class="tabpage active" id="r-units">
-      <h2>航空隊 ― 迎撃指示</h2><div id="fighterBox"></div>
-      <h2 class="mt">高射砲隊</h2><div id="aaBox"></div>
+      <div class="subtabbar" role="tablist" aria-label="部隊の種別">
+        <button class="subtabbtn active" data-utab="u-air">航空隊</button>
+        <button class="subtabbtn" data-utab="u-aa">高射砲</button>
+      </div>
+      <div class="upage active" id="u-air">
+        <h2>航空隊 ― 迎撃指示</h2><div id="fighterBox"></div>
+      </div>
+      <div class="upage" id="u-aa">
+        <h2>高射砲隊</h2><div id="aaBox"></div>
+      </div>
     </section>
     <section class="tabpage" id="r-intel">
       <h2>敵情 ― 選択中の編隊</h2>
@@ -535,7 +549,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
       <h2 class="mt">警戒網</h2>
       <div class="sensor"><div class="sh"><b>特設監視艇</b><span>早い／曖昧</span></div><p>機数は概数、高度は不明。襲われ通信途絶も。</p></div>
       <div class="sensor"><div class="sh"><b>電波警戒機・乙（乙情報盤）／甲（甲情報盤）</b><span>乙は高度測定可（誤差あり）／甲は高度測定不能</span></div><p>乙は距離・方位に加え高度も測定する（誤差を含む。荒天時は測定不能、または誤差が非常に大きい）。甲は通過の事実のみで高度は測れない。乙は内陸へ入るほど位置・高度とも粗く不安定になる。</p></div>
-      <div class="sensor"><div class="sh"><b>防空監視哨</b><span>正確／遅い</span></div><p>哨所周辺のみ。夜間・悪天候で精度低下。</p></div>
+      <div class="sensor"><div class="sh"><b>防空監視哨</b><span>正確／遅い</span></div><p>哨所周辺のみ。夜間・悪天候で精度低下。敵味方の判明は監視哨の目視確認による ― 判明するまで、監視艇・電探の報告はすべて敵味方不明として上がる。</p></div>
       <div id="sensorBox"></div>
     </section>
     <section class="tabpage" id="r-log">
@@ -724,6 +738,17 @@ var RADARS=[
  {id:'r_chikura', name:'千倉電探基地', equip:'移動式警戒機', x:451,y:526, range:150, height:false},
  {id:'r_shimoda', name:'下田電探基地', equip:'タチ6号×2基', x:231,y:584, range:185, height:false},
  {id:'r_hachijo', name:'八丈島電探基地', equip:'タチ6号×4基（八丈三原隊）', x:436,y:580, range:200, height:false, offmap:true},
+ // Shizuoka-side additions — historically these two Otsu sets belonged not to
+ // the Eastern but to the CENTRAL District Army's Air Defence Intelligence
+ // Regiment (中部軍管区 防空情報連隊): the Omaezaki platoon at Jitogata
+ // (地頭方, 138.10E/34.61N, just west of the cape) and the Hamamatsu platoon
+ // at Yuto (雄踏, 137.53E/34.71N, on the west shore of Lake Hamana — its
+ // authoring x is slightly negative, like the Toyama post's, and remaps
+ // on-board). They watch the Enshu coast and the western approach, and are
+ // treated exactly like every other Otsu station: same range class, same
+ // altitude channel with the same errors, same fault / miss / outage logic.
+ {id:'r_omaezaki', name:'御前崎電探基地', equip:'電波警戒機・乙（中部軍管区 防空情報連隊 御前崎小隊 ― 地頭方）', x:91,y:598, range:185, height:false},
+ {id:'r_hamamatsu', name:'浜松電探基地', equip:'電波警戒機・乙（中部軍管区 防空情報連隊 浜松小隊 ― 雄踏）', x:-3,y:578, range:185, height:false},
 ];
 // Radar Ko (bistatic CW fence): stations linked by a line; only detects that something crossed the line.
 // Real station positions: Omaezaki 138.23E/34.60N, Shimoda, Izu-Oshima, Boso south point, Choshi, Hiraiso 140.61E/36.37N.
@@ -1295,9 +1320,11 @@ function sndPhone(){ // telephone bell "ジリリリ": a black bakelite phone's
 // while any enemy formation is over Tokyo and keeps sounding until the
 // formation leaves the capital's sky or is gone. Two detuned low saws and
 // a sine partial through a lowpass, with a slow amplitude throb for the
-// unsynchronised engines. Level is held well under the buzzer (0.19) and
-// the siren (0.17) so reports and alerts stay on top of it; it runs
-// through the master gain, so the 音響 toggle silences it too.
+// unsynchronised engines. The level is deliberately weighty — a heavy,
+// room-filling rumble (base 0.095, throbbing ±0.030, so it peaks near
+// 0.125) — yet still held under the buzzer (0.19) and the siren (0.17)
+// so reports and alerts stay on top of it; it runs through the master
+// gain, so the 音響 toggle silences it too.
 var DRONE={nodes:null};
 function droneStart(){
   if(!SND.ctx||DRONE.nodes) return;
@@ -1305,12 +1332,12 @@ function droneStart(){
   var o1=SND.ctx.createOscillator(); o1.type='sawtooth'; o1.frequency.value=56;
   var o2=SND.ctx.createOscillator(); o2.type='sawtooth'; o2.frequency.value=84.5;
   var o3=SND.ctx.createOscillator(); o3.type='sine'; o3.frequency.value=112;
-  var og=SND.ctx.createGain(); og.gain.value=0.5; o3.connect(og);
-  var f=SND.ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=240; f.Q.value=0.4;
+  var og=SND.ctx.createGain(); og.gain.value=0.65; o3.connect(og);
+  var f=SND.ctx.createBiquadFilter(); f.type='lowpass'; f.frequency.value=280; f.Q.value=0.4;
   var g=SND.ctx.createGain(); g.gain.value=0;
-  g.gain.linearRampToValueAtTime(0.05,t+1.4);
+  g.gain.linearRampToValueAtTime(0.095,t+1.4);
   var lfo=SND.ctx.createOscillator(); lfo.type='sine'; lfo.frequency.value=1.15;
-  var lg=SND.ctx.createGain(); lg.gain.value=0.016;
+  var lg=SND.ctx.createGain(); lg.gain.value=0.030;
   lfo.connect(lg); lg.connect(g.gain);
   o1.connect(f); o2.connect(f); og.connect(f); f.connect(g); g.connect(SND.master);
   o1.start(t); o2.start(t); o3.start(t); lfo.start(t);
@@ -1544,7 +1571,9 @@ function bcSpeechText(text){ // the text handed to the speech synthesiser.
   // number itself is also written out in kana, so the voice cannot read
   // it as separate digits or pick a wrong kanji reading). 投弾 is read
   // とうだん (voices otherwise say とうたま) and 遁走 is read とんそう,
-  // so a withdrawing enemy is announced 「〜へとんそうちゅう」.
+  // so a withdrawing enemy is announced 「〜へとんそうちゅう」。会敵 is
+  // read かいてき — the kanji stays as-is on screen and in the log; only
+  // the spoken copy is converted, exactly like the readings above.
   if(!text) return text;
   var s=String(text);
   s=s.replace(/第(\d+)梯団/g,function(_,d){ return 'だい'+numJa(parseInt(d,10))+'ていだん'; });
@@ -1556,6 +1585,7 @@ function bcSpeechText(text){ // the text handed to the speech synthesiser.
   s=s.replace(/投弾/g,'とうだん');
   s=s.replace(/遁走中/g,'とんそうちゅう');
   s=s.replace(/遁走/g,'とんそう');
+  s=s.replace(/会敵/g,'かいてき');
   return s;
 }
 function speakBroadcast(text){ // reads the on-screen manuscript text aloud
@@ -1592,7 +1622,7 @@ function reportSpeechText(rep,e,bi){
     var snd=(bi&&bi.sound)||(rep.sound||'');
     return place+'、敵味方不明、ばくおん'+(snd==='大'?'だい':'しょう');
   }
-  var parts=[place,'敵'];
+  var parts=[place, e.intel.identified? '敵':'敵味方不明'];
   var sz=null;
   if(e.small) sz='小型';
   else if(rep.type==='post'||rep.type==='boat') sz='大型'; // posts and boats can tell the type; radar cannot, so it says nothing about size
@@ -1834,11 +1864,12 @@ function renderFighters(){
     div.onclick=function(){ G.selectedFighter=f.id; renderFighters(); };
     box.appendChild(div);
   });
+  updateUnitTab();
 }
 function scramble(f){
   var block=scrambleBlock(f);
   if(block){ log(f.name+' 発進不可 ― '+block,'warn'); return; }
-  f.status='上昇中'; f.alt=0; f.fuelWarned=false;
+  f.status='上昇中'; f.alt=0; f.fuelWarned=false; f.missReported=false; f.engagedOrder=false;
   log(f.name+'（'+f.base+'）発進。目標高度 '+f.targetAlt+'m へ上昇開始 ― 史実の上昇性能では到達まで約'+Math.max(1,Math.round(climbEta(f)))+'分。高高度ほど上昇は鈍る。','good');
   speakEvent(f.name+'、発進');
   if(f.ix==null) log(f.name+' 迎撃点未指示。地図クリックで会合点を指示せよ。','warn');
@@ -1855,6 +1886,7 @@ function renderAA(){
     row.appendChild(mk('待機','待機')); row.appendChild(mk('警戒態勢','警戒態勢')); row.appendChild(mk('射撃準備完了','射撃準備完了'));
     div.appendChild(row); box.appendChild(div);
   });
+  updateUnitTab();
 }
 function renderSensors(){
   var box=$('sensorBox'); if(!box) return;
@@ -1875,6 +1907,7 @@ function renderSensors(){
   else if(sc.badWx) html+='<li>荒天 ― 電探の誤差は増大（誤差係数 '+sc.radarErr+'）。<b>電探・乙の高度は測定不能になることが多く、測れても誤差が非常に大きい（±2600m以上）</b> ― 迎撃高度は幅を持って判断せよ</li>';
   else html+='<li>電探・乙の高度測定 ― 荒天でない場合は誤差付きで測れる（目安：通常 ±1100m前後、銚子・タチ20号は ±650m前後。曇天・内陸・小型機ではさらに大きい）</li>';
   html+='<li>電探は機材の都合で、基地ごとに<b>故障・調整で報告が途絶える</b>ことがある ― その間、その基地からの航跡・高度は入らない。探知そのものを見落とすこともあり、高度も晴天で掴めないことがある</li>';
+  html+='<li><b>敵味方の判明は監視哨の目視確認による</b> ― 監視艇・電探（甲・乙）の報告は、判明するまで<b>敵味方不明</b>として上がる。夜間・荒天では目視で確認できる割合が下がり、電探基地が故障・調整で抜けている間も確認が遅れるため、敵味方不明のままの報告が増える</li>';
   html+='<li>出撃制限：'+(sc.dark? '夜間は夜間戦闘機（第53戦隊・二式複座）のみ発進可。' : '昼間は全戦隊が発進可。')+(sc.badWx? '荒天のため同時に飛ばせるのは'+maxAirborne(sc)+'個戦隊まで。' : (sc.airLimit!=null&&sc.airLimit<4? '曇天のため同時に飛ばせるのは'+maxAirborne(sc)+'個戦隊まで。':''))+'燃料は上昇・交戦で速く減り（滞空 約45〜70分）、着陸後は補給・整備に約16分</li>';
   html+='<li>電波警戒機（甲）警戒線：'+KO_NAMES+' ― 通過の有無のみ。<b>甲は高度を測れない</b></li>';
   html+='<li>電探・乙は<b>内陸部で精度低下</b>（地形反射）― 位置・高度とも粗くなり、航跡は乱れ・途切れ、報告間隔も開く。内陸の追跡は監視哨の目視が要</li>';
@@ -1971,9 +2004,9 @@ function boardInfoFor(rep,e){
   var dir= secondPending(e)? bearingText(e.vx,e.vy)+'へ再接近中（遁走せず）' : e.retreating? bearingText(e.vx,e.vy)+'へ遁走中' : bearingText(e.vx,e.vy)+'へ進行';
   if(rep.type==='boat'){
     var bt=BOATS.filter(function(b){return b.id===rep.boatId})[0];
-    return {key:bt? bt.name : rep.name, foe:'敵（推定）', size: e.small? '小型らしい':'大型らしい', place:(bt? bt.name+'付近' : '沖合'), alt:'不明', count:cnt, dir:dir, time:fmtClock()};
+    return {key:bt? bt.name : rep.name, foe: it.identified? '敵（推定）':'敵味方不明', size: e.small? '小型らしい':'大型らしい', place:(bt? bt.name+'付近' : '沖合'), alt:'不明', count:cnt, dir:dir, time:fmtClock()};
   }
-  if(rep.type==='ko') return {key:'甲警戒線', foe:'不明', size:'不明', place:'警戒線を通過（線上の位置のみ）', alt:'不明（甲は高度を測れない）', count:'不明', dir:'不明（侵入の事実のみ）', time:fmtClock()};
+  if(rep.type==='ko') return {key:'甲警戒線', foe:'敵味方不明', size:'不明', place:'警戒線を通過（線上の位置のみ）', alt:'不明（甲は高度を測れない）', count:'不明', dir:'不明（侵入の事実のみ）', time:fmtClock()};
   if(rep.type==='radar'){
     var st=RADARS.filter(function(r){return r.name===rep.name})[0];
     var place=rep.name.replace('電探基地','');
@@ -1981,12 +2014,12 @@ function boardInfoFor(rep,e){
     var ralt;
     if(it.radarAlt!=null) ralt=fmtAltErr(it.radarAlt,it.radarAltErr)+(it.radarAltBad?'（荒天で誤差大）':'（電探・乙）');
     else ralt= (G&&G.scen&&(radarStorm(G.scen)||G.scen.badWx))? '不明（荒天で乙も高度測定不能）' : '不明（乙で高度を掴めず）';
-    return {key:rep.name, foe:'敵（推定）', size:'不明（反射強度のみ）', place:place, alt:ralt, count:cnt, dir:dir, time:fmtClock()};
+    return {key:rep.name, foe: it.identified? '敵（推定）':'敵味方不明', size:'不明（反射強度のみ）', place:place, alt:ralt, count:cnt, dir:dir, time:fmtClock()};
   }
   if(rep.type==='post'){
-    if(rep.soundOnly) return {key:rep.name, foe:'敵（推定）', size:'不明', place:rep.name.replace('監視哨','')+'付近', alt:'不明', count:'不明', dir:dir, sound:rep.sound, time:fmtClock()};
+    if(rep.soundOnly) return {key:rep.name, foe:'敵味方不明', size:'不明', place:rep.name.replace('監視哨','')+'付近', alt:'不明', count:'不明', dir:dir, sound:rep.sound, time:fmtClock()};
     var palt= it.postAlt!=null? fmtAltErr(it.postAlt,it.postAltErr)+'（監視哨 目測）' : (it.alt!=null? fmtAltErr(it.alt,it.altErr) : '不明');
-    return {key:rep.name, foe:'敵', size: e.small? '小型':'大型（B-29）', place:rep.name.replace('監視哨','')+'付近', alt:palt, count:cnt, dir:dir, time:fmtClock()};
+    return {key:rep.name, foe: it.identified? '敵':'敵味方不明', size: it.identified? (e.small? '小型':'大型（B-29）') : (e.small? '小型らしい':'大型らしい'), place:rep.name.replace('監視哨','')+'付近', alt:palt, count:cnt, dir:dir, time:fmtClock()};
   }
   return null;
 }
@@ -2022,7 +2055,7 @@ function renderRoom(){
   var e=latestEnemy();
   if(e){
     var it=e.intel, tgt=cityById(e.target);
-    $('dispBody').innerHTML='機種 '+(e.small?'小型機':'大型機（B-29）')+'　／　機数 '+(it.countLo!=null? it.countLo+'〜'+it.countHi+'機':'不明')+'　／　高度 '+(it.alt!=null? fmtAltErr(it.alt,it.altErr)+'（'+(it.altSrc||'概測')+'）':'不明（乙の報告待ち／甲は測定不能）')+'<br>進行方向 '+(secondPending(e)? bearingText(e.vx,e.vy)+'へ再接近中（遁走せず）' : e.retreating? bearingText(e.vx,e.vy)+'へ遁走中' : bearingText(e.vx,e.vy)+'へ進行')+'　／　情報源 '+it.lastSrc+'　／　時刻 '+fmtClock();
+    $('dispBody').innerHTML=(it.identified?'':'<b>敵味方不明</b>　／　')+'機種 '+(e.small?'小型機':'大型機（B-29）')+'　／　機数 '+(it.countLo!=null? it.countLo+'〜'+it.countHi+'機':'不明')+'　／　高度 '+(it.alt!=null? fmtAltErr(it.alt,it.altErr)+'（'+(it.altSrc||'概測')+'）':'不明（乙の報告待ち／甲は測定不能）')+'<br>進行方向 '+(secondPending(e)? bearingText(e.vx,e.vy)+'へ再接近中（遁走せず）' : e.retreating? bearingText(e.vx,e.vy)+'へ遁走中' : bearingText(e.vx,e.vy)+'へ進行')+'　／　情報源 '+it.lastSrc+'　／　時刻 '+fmtClock();
     var dx=e.x-RADARS[0].x, dy=e.y-RADARS[0].y, brg=Math.round((Math.atan2(dx,-dy)*180/Math.PI+360)%360);
     $('dialBearing').textContent=brg+'度';
     $('dialGain').textContent=it.countHi!=null? Math.min(100,Math.round(it.countHi*2.4))+'%' : '――';
@@ -2061,12 +2094,15 @@ function renderRoom(){
 // (メートル written out, the count as 〜ないし〜); when the intelligence
 // is still rough (err>40) the copy honestly says 機数・高度は未だ判明せず.
 function bcText(m){
+  // The 東部軍管区情報 never carries altitude — not in the manuscript
+  // preview, not in the 放送記録, not in the spoken reading (all three
+  // use this one text). District and count only; the altitude stays on
+  // the boards, for the room's own judgement.
   var dname=DISTRICTS.filter(function(d){return d.id===m.district})[0].name;
   var head='東部軍管区情報。敵の'+m.label+'は'+dname+'方面に向かいつつあり。';
-  if(m.err>40) return head+'機数・高度は未だ判明せず。警戒を要す。';
+  if(m.err>40) return head+'機数は未だ判明せず。警戒を要す。';
   var mid='';
   if(m.countLo!=null) mid+='機数'+m.countLo+'ないし'+m.countHi+'機。';
-  if(m.alt!=null) mid+='高度およそ'+m.alt+'メートル'+(m.altErr!=null? '（前後'+m.altErr+'メートル）':'')+'。';
   return head+mid+'警戒を要す。';
 }
 function renderBroadcast(){
@@ -2253,6 +2289,21 @@ function drawMap(){
     else if(r.id==='r_shirahama') ctx.fillText('白浜 電探', r.x+9, r.y+12);
     else ctx.fillText(r.name.replace('電探基地',' 電探'), r.x+9, r.y-8);
   });
+  // City fires — drawn BEFORE the observation posts, and deliberately
+  // subdued: a small, dim, flickering glow that sits UNDER everything
+  // else on the board, so a burning city still reads as damage without
+  // ever washing out the posts' red bean lamps (drawn on top of it
+  // below). The explicit damage detail — the 被害 figure and the 火災
+  // label — stays with the city names in the cities loop further down.
+  CITIES.forEach(function(c){
+    var fire=G? (G.cityFire&&G.cityFire[c.id]||0):0;
+    if(fire<=0) return;
+    var fl=0.8+0.2*Math.sin(Date.now()/280+c.x*1.7);
+    var fr=(6+fire*3)*fl;
+    ctx.fillStyle='rgba(255,110,40,'+(0.08+0.04*fire)+')'; ctx.beginPath(); ctx.arc(c.x,c.y,fr+5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(255,150,50,0.35)'; ctx.beginPath(); ctx.arc(c.x,c.y,Math.max(2.5,fr*0.5),0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(255,225,140,0.5)'; ctx.beginPath(); ctx.arc(c.x,c.y,Math.max(1.3,fr*0.24),0,Math.PI*2); ctx.fill();
+  });
   // observation posts — the wall board plots NO enemy formations and NO course or
   // prediction lines: a post that has just reported an enemy simply lights its own
   // bean lamp red, so the room reads "which post saw the enemy" and nothing more.
@@ -2316,13 +2367,8 @@ function drawMap(){
   CITIES.forEach(function(c){
     var dmg=G? (G.cityDmg&&G.cityDmg[c.id]||0):0;
     var fire=G? (G.cityFire&&G.cityFire[c.id]||0):0;
-    if(fire>0){ // fires reported from the town: a flickering glow over the target
-      var fl=0.75+0.25*Math.sin(Date.now()/280+c.x*1.7);
-      var fr=(9+fire*5)*fl;
-      ctx.fillStyle='rgba(255,110,40,'+(0.20+0.10*fire)+')'; ctx.beginPath(); ctx.arc(c.x,c.y,fr+7,0,Math.PI*2); ctx.fill();
-      ctx.fillStyle='rgba(255,150,50,0.75)'; ctx.beginPath(); ctx.arc(c.x,c.y,Math.max(3,fr*0.55),0,Math.PI*2); ctx.fill();
-      ctx.fillStyle='rgba(255,225,140,0.9)'; ctx.beginPath(); ctx.arc(c.x,c.y,Math.max(1.6,fr*0.26),0,Math.PI*2); ctx.fill();
-    }
+    // (the fire glow itself is drawn earlier, under the post lamps — see
+    // the city-fires loop above the observation posts)
     ctx.fillStyle=dmg>40?'#b03a2e':dmg>0?'#c19a2e':'#e6dfc2';
     ctx.beginPath(); ctx.arc(c.x,c.y,7,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle='#141612'; ctx.stroke();
@@ -2464,7 +2510,7 @@ canvas.addEventListener('click',function(ev){
   var x=(ev.clientX-r.left)*(860/r.width), y=(ev.clientY-r.top)*(620/r.height);
   if(G.placingFor){
     var f=G.fighters.filter(function(z){return z.id===G.placingFor})[0];
-    if(f){ f.ix=x; f.iy=y; if(f.status==='上昇中'||f.status==='迎撃中') f.status='迎撃中';
+    if(f){ f.ix=x; f.iy=y; f.missReported=false; f.engagedOrder=false; if(f.status==='上昇中'||f.status==='迎撃中') f.status='迎撃中';
       log(f.name+' <b>【迎撃点 指示済】</b>会合点（地図座標 '+Math.round(x)+','+Math.round(y)+')へ向かえ ― 部隊カードに「指示済」表示が出て、情報地図盤には◎印と戦隊名が残る。','good'); }
     G.placingFor=null; renderFighters(); drawMap(); return;
   }
@@ -2553,6 +2599,25 @@ function pushTrack(e){
   var j=(f-1)*16*(stormT?2.6:1);
   e.track.push({x:e.x+(Math.random()-0.5)*2*j, y:e.y+(Math.random()-0.5)*2*j, t:G.t});
 }
+// Friend-or-foe identification: a distant contact is only a contact. Picket
+// boats, the Ko fence and Radar Otsu can locate a formation but can never
+// tell whose it is — their reports are 敵味方不明 until an observation post
+// confirms the formation VISUALLY (a sound-only report cannot). Even a
+// visual post report does not always settle it: darkness and bad weather
+// leave the identity unconfirmed more often than not, and while any Otsu
+// station is off the air (fault / adjustment) the room has no radar
+// picture to cross-check against, so confirmation is slower then too.
+// The worse the conditions, the larger the share of reports that stay
+// 敵味方不明. Once confirmed, the formation is 敵 for every later report.
+function identChance(sc){
+  var p=1;
+  if(sc.dark&&sc.badWx) p=0.30;
+  else if(sc.dark) p=0.55;
+  else if(sc.badWx) p=0.55;
+  else if(sc.radarErr>=1.3) p=0.85;
+  if(G&&G.radarDown){ for(var k in G.radarDown){ if(G.radarDown[k]>G.t){ p*=0.6; break; } } }
+  return p;
+}
 function applyReport(rep){
   var e=G.enemies.filter(function(z){return z.id===rep.eid})[0];
   if(!e||e.gone) return;
@@ -2572,7 +2637,7 @@ function applyReport(rep){
     it.src.boat=true; it.lastSrc=rep.name;
     sndWireless();
     setIntelErr(e,72);
-    log('<span class="src-tag">監視艇</span><b>'+rep.name+'</b> 無線報告：敵大編隊らしきもの、'+bearingText(e.vx,e.vy)+'へ進行中。機数 '+(it.countLo)+'〜'+it.countHi+'機程度か、<b>高度不明</b>。位置は概略のみ。','bad');
+    log('<span class="src-tag">監視艇</span><b>'+rep.name+'</b> 無線報告：'+(it.identified?'敵':'敵味方不明')+'の大編隊らしきもの、'+bearingText(e.vx,e.vy)+'へ進行中。機数 '+(it.countLo)+'〜'+it.countHi+'機程度か、<b>高度不明</b>。位置は概略のみ。','bad');
     // the boat that transmitted may be attacked and never answer again
     var bs=G.boats.filter(function(b){return b.id===rep.boatId})[0];
     if(bs&&bs.alive&&Math.random()<0.38){ bs.alive=false; log(rep.name+' ― その後、呼び出しに応答なし。敵機に襲撃され通信途絶（撃沈）の疑い。哨戒線に穴が開いた。','warn'); renderSensors(); }
@@ -2582,7 +2647,7 @@ function applyReport(rep){
     it.src.ko=true; it.lastSrc='電波警戒機（甲）';
     G.koLitUntil=G.t+9; sndNeon();
     setIntelErr(e,82);
-    log('<span class="src-tag">電探・甲</span>警戒線（'+KO_NAMES+'）のいずれかを敵機が<b>通過</b>。規模・機数・高度は<b>一切不明（甲は高度を測れない）</b>。侵入の事実のみ確実。','warn');
+    log('<span class="src-tag">電探・甲</span>警戒線（'+KO_NAMES+'）のいずれかを'+(it.identified?'敵機':'敵味方不明の航空機')+'が<b>通過</b>。規模・機数・高度は<b>一切不明（甲は高度を測れない）</b>。侵入の事実のみ確実。','warn');
   }
   if(rep.type==='radar'){
     // Radar Otsu (乙): range & bearing, count from echo strength (±30%),
@@ -2611,7 +2676,7 @@ function applyReport(rep){
       it.radarAlt=null; it.radarAltErr=null; it.radarAltBad=false;
       altTxt= stormR? '<b>高度は測定不能（夜間＋荒天 ― 電探・乙でも高度を測れない）</b>' : (sc.badWx? '<b>高度は測定不能（荒天 ― 電探・乙でも高度を測れない。この報告では高度不明）</b>' : '<b>高度は測定不能（この報告では電探・乙で高度を掴めず）</b>');
     }
-    log('<span class="src-tag">電探・乙</span>'+rep.name+'：距離・方位を測定。反射強度より '+it.countLo+'〜'+it.countHi+'機と推定。'+altTxt+'。'+(stormR?' <b>夜間＋荒天で電探は著しく不正確</b> ― 雨の反射に埋もれ、航跡は大きく乱れる。一部基地（勝浦・千倉）は稼働せず。監視哨と監視艇が頼り。':(rf>=1.6?' <b>内陸部では地形反射で位置・高度が粗く不安定</b> ― 乙情報盤の航跡も乱れる。監視哨の確認が要る。':'')), first?'bad':'');
+    log('<span class="src-tag">電探・乙</span>'+rep.name+'：'+(it.identified?'':'<b>敵味方不明</b> ― ')+'距離・方位を測定。反射強度より '+it.countLo+'〜'+it.countHi+'機と推定。'+altTxt+'。'+(stormR?' <b>夜間＋荒天で電探は著しく不正確</b> ― 雨の反射に埋もれ、航跡は大きく乱れる。一部基地（勝浦・千倉）は稼働せず。監視哨と監視艇が頼り。':(rf>=1.6?' <b>内陸部では地形反射で位置・高度が粗く不安定</b> ― 乙情報盤の航跡も乱れる。監視哨の確認が要る。':'')), first?'bad':'');
   }
   if(rep.type==='post'){
     // Observation post at night or in bad weather: often it cannot SEE the
@@ -2629,7 +2694,7 @@ function applyReport(rep){
       it.src.post=true; it.lastSrc=rep.name;
       G.lampLit[rep.name]=G.t+9; sndLamp();
       setIntelErr(e,30); // heard, not seen: position is rougher than a visual fix
-      log('<span class="src-tag">監視哨</span>'+rep.name+' 直通電話：'+(sc.dark?'夜間で目視できず':'荒天で目視できず')+'、敵機の<b>爆音のみ</b>を聴取。機数・大型／小型・高度は<b>不明</b>。爆音は <b>'+rep.sound+'</b> ― '+(rep.sound==='大'?'重い爆音が大きく響く。相当な規模が近い模様':'爆音は小さく、少数か遠方かは分からない')+'。','warn');
+      log('<span class="src-tag">監視哨</span>'+rep.name+' 直通電話：'+(sc.dark?'夜間で目視できず':'荒天で目視できず')+'、敵味方不明の航空機の<b>爆音のみ</b>を聴取。機数・大型／小型・高度は<b>不明</b>。爆音は <b>'+rep.sound+'</b> ― '+(rep.sound==='大'?'重い爆音が大きく響く。相当な規模が近い模様':'爆音は小さく、少数か遠方かは分からない')+'。','warn');
     } else {
     // Observation post: binoculars & listening trench — count, type and altitude estimate, but only at close range
     var ce=sc.postCountErr;
@@ -2639,7 +2704,14 @@ function applyReport(rep){
     it.src.post=true; it.lastSrc=rep.name;
     G.lampLit[rep.name]=G.t+9; sndLamp();
     setIntelErr(e,12);
-    log('<span class="src-tag">監視哨</span>'+rep.name+' 直通電話：'+(e.small?'敵小型機':'敵大型機（B-29）')+' '+it.countLo+'〜'+it.countHi+'機を目視確認。高度 '+fmtAltErr(it.alt,it.altErr)+' と目測。'+(secondPending(e)?'投弾を終えた編隊が進路を変え、再び接近中 ― 爆弾倉は空ではない模様。その動きを追跡中。':(e.retreating?'投弾を終えた編隊が内陸を回り込んで遁走中 ― その動きを追跡中。':(e.loiter&&e.loiter.active?'千葉沖で旋回を続けている模様 ― 方位が定まらず、進路は読めない。':'進路は正確に追跡中。'))),'good');
+    // A visual post report is the room's one chance to settle friend or
+    // foe — and even then, darkness / bad weather / a radar station off
+    // the air can leave it unconfirmed (see identChance). The board and
+    // the log then keep the formation 敵味方不明 until a later post
+    // report confirms it.
+    var firstId=false;
+    if(!it.identified && Math.random()<identChance(sc)){ it.identified=true; firstId=true; }
+    log('<span class="src-tag">監視哨</span>'+rep.name+' 直通電話：'+(it.identified? (e.small?'敵小型機':'敵大型機（B-29）') : (e.small?'小型機らしい編隊':'大型機らしい編隊'))+' '+it.countLo+'〜'+it.countHi+'機を目視確認。高度 '+fmtAltErr(it.alt,it.altErr)+' と目測。'+(secondPending(e)?'投弾を終えた編隊が進路を変え、再び接近中 ― 爆弾倉は空ではない模様。その動きを追跡中。':(e.retreating?'投弾を終えた編隊が内陸を回り込んで遁走中 ― その動きを追跡中。':(e.loiter&&e.loiter.active?'千葉沖で旋回を続けている模様 ― 方位が定まらず、進路は読めない。':'進路は正確に追跡中。')))+(firstId?' <b>目視により敵と判明</b> ― 以後の報告は敵として扱う。':(!it.identified?' <b>所属は確認できず ― 敵味方不明のまま</b>。':'')) ,'good');
     }
   }
   // information board: write this report into the source's own cell (six fields, unknown stays unknown)
@@ -2842,7 +2914,7 @@ function tick(){
       small:!!w.small, returnInland:!!w.returnInland, returnWps:null, gone:false,
       alt: w.small? Math.min(sc.enemyAlt,3000) : sc.enemyAlt, errX:Math.cos(ang)*(w.small?115:95), errY:Math.sin(ang)*(w.small?115:95),
       bombed:false, retreating:false, losses:0, detected:false, engagedMin:0, engagedMin2:0, secondStrike:null,
-      intel:{err:(w.small?115:95), countLo:null, countHi:null, alt:null, altErr:null, altSrc:'', radarAlt:null, radarAltErr:null, radarAltBad:false, postAlt:null, postAltErr:null, src:{}, lastSrc:'', lastT:-99},
+      intel:{err:(w.small?115:95), countLo:null, countHi:null, alt:null, altErr:null, altSrc:'', radarAlt:null, radarAltErr:null, radarAltBad:false, postAlt:null, postAltErr:null, src:{}, lastSrc:'', lastT:-99, identified:false},
       boatRep:{}, koRep:false, lastRadar:-99, lastPost:-99, track:[], lastTrack:-99 };
     G.enemies.push(e);
     // NOTE: no instant detection — the formation exists but the operations room
@@ -3001,14 +3073,29 @@ function tick(){
         if(sc.dark&&f.id==='f3') p*=1.5; // night fighter bonus at night
         if(Math.random()<p){
           var shot=Math.min(e.count, 1+Math.floor(Math.random()*3));
-          e.count-=shot; e.losses+=shot; f.kills+=shot; G.kills+=shot; if(secondPending(e)) e.engagedMin2++; else e.engagedMin++;
+          e.count-=shot; e.losses+=shot; f.kills+=shot; G.kills+=shot; f.engagedOrder=true; if(secondPending(e)) e.engagedMin2++; else e.engagedMin++;
           log(f.name+' 会敵 ― 敵機 '+shot+'機を撃墜・撃破（編隊残 '+e.count+'機）','good');
         } else if(Math.random()<0.35){
           if(secondPending(e)) e.engagedMin2++; else e.engagedMin++;
+          f.engagedOrder=true;
           if(Math.random()<0.4) log(f.name+' 敵編隊と交戦中 ― 投弾を妨害。');
         }
       }
     });
+    // Intercept failure （会敵失敗）: the squadron reached its ordered
+    // intercept point and found no enemy in that airspace — the course
+    // was misread, or the enemy turned away, or it had already passed
+    // through. Reported once per order (log + voice, event priority);
+    // a squadron that has already engaged on this order never reports
+    // it, and a new intercept order re-arms the report.
+    if(f.ix!=null && !f.missReported && !f.engagedOrder && distTo(f.x,f.y,f.ix,f.iy)<=5){
+      var contactNow=G.enemies.some(function(e){ return e.detected&&!e.gone&&(!e.bombed||secondPending(e))&&distTo(f.x,f.y,e.x,e.y)<60; });
+      if(!contactNow){
+        f.missReported=true;
+        log(f.name+' <b>会敵失敗</b> ― 迎撃点に到達したが、その空域に敵編隊はいなかった。進路の読み違いか、敵が針路を変えた模様。新たな迎撃点の指示、または帰還を判断せよ。','warn');
+        speakEvent(f.name+'、会敵失敗');
+      }
+    }
   });
   updateFighterUI();
   // Production loss accrues every minute an alert is in force: under a
@@ -3277,6 +3364,7 @@ function updateHUD(){
   $('kvDmg').textContent=G?Math.round(G.damage):0;
   $('dateline').textContent=G? G.scen.timeLabel+'　'+G.scen.weather : '昭和20年　作戦開始前';
   $('phaseLabel').textContent=G&&G.running? '作戦進行中' : $('phaseLabel').textContent;
+  updateUnitTab();
 }
 
 // ============ Next-day newspaper (fictional wartime paper) ============
@@ -3546,6 +3634,37 @@ document.querySelectorAll('.side').forEach(function(side){
     side.querySelectorAll('.tabpage').forEach(function(pg){ pg.classList.toggle('active', pg.id===b.dataset.tab); });
   });});
 });
+
+// ============ Units sub-tabs （航空隊 / 高射砲） + tab status counts ============
+// The 部隊 tab grew too tall once every fighter unit and AA battery was
+// stacked in one list, so it switches between 航空隊 and 高射砲 inside the
+// tab. Pure view switching: renderFighters / renderAA keep filling both
+// lists exactly as before, so interception orders （迎撃点の指示） and AA
+// readiness （待機／警戒態勢／射撃準備完了） work from either sub-tab.
+document.querySelectorAll('#r-units .subtabbtn').forEach(function(b){
+  b.addEventListener('click',function(){
+    document.querySelectorAll('#r-units .subtabbtn').forEach(function(x){x.classList.remove('active')});
+    b.classList.add('active');
+    document.querySelectorAll('#r-units .upage').forEach(function(pg){ pg.classList.toggle('active', pg.id===b.dataset.utab); });
+  });
+});
+// The 部隊 tab label (and the phone dock's 部隊 button) carries the live
+// counts even while the tab itself is closed / another tab is open:
+// fighters airborne （出動中 ○隊） and AA batteries firing （射撃中 ○隊）.
+// Refreshed from renderFighters / renderAA and on every HUD tick, so it
+// tracks status changes as they happen.
+function updateUnitTab(){
+  var air=0, firing=0;
+  if(G){
+    G.fighters.forEach(function(f){ if(f.status!=='待機'&&f.status!=='補給中') air++; });
+    G.aa.forEach(function(a){ if(a.firing) firing++; });
+  }
+  var parts=[];
+  if(air) parts.push('出動中 '+air+'隊');
+  if(firing) parts.push('射撃中 '+firing+'隊');
+  var txt=parts.join(' ・ ');
+  document.querySelectorAll('.unitsStat').forEach(function(el){ el.textContent=txt; el.style.display=txt?'':'none'; });
+}
 
 // ============ Layout scaler: same PC layout on phones ============
 // The room is designed at 1520px wide. On narrower screens it is scaled down
