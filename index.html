@@ -468,7 +468,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
     <section class="tabpage active" id="l-ops">
       <h2>作戦命令</h2>
       <div class="brief" id="briefText">敵大型機が接近中。監視艇・警戒機甲・乙・監視哨の報告は<strong>情報標示盤</strong>・<strong>甲情報盤</strong>・<strong>乙情報盤</strong>に上がり、進路は<strong>情報地図盤</strong>で読む。<strong>警報・迎撃・高射・放送</strong>を指揮せよ。<div class="sig">―― 東部軍管区司令部</div></div>
-      <p class="note">遊び方：①右「部隊」で発進 → ②情報地図盤をクリックし迎撃点（複数隊は各隊にチェックを入れて一括指示もできる） → ③高度を合わせる → ④「警報」「放送」の時機を決める。迎撃点を指示しない隊は自動索敵で交戦するが撃墜率は落ちる。作戦は全編隊が遁走して盤外へ去るまで続く。</p>
+      <p class="note">遊び方：①右「部隊」で発進 → ②情報地図盤をクリックし迎撃点（複数隊は各隊にチェックを入れて一括指示もできる） → ③高度を合わせる → ④「警報」「放送」の時機を決める。迎撃点を指示しない隊は自動索敵で交戦するが撃墜率は落ちる。作戦は全編隊が投弾を終え、本土上空を離れて盤外へ去り、遁走が確認されるまで続く（投弾直後や、本土上空に敵が残っている間は終わらない）。</p>
       <p class="note">※ 音が出ます ― ブザー・サイレン・電話のベル・報告の読み上げが流れます。音響と読み上げは、画面上の「音響」「読み上げ」ボタンでいつでも切れます。</p>
     </section>
     <section class="tabpage" id="l-alert">
@@ -555,7 +555,7 @@ canvas#mapOtsu{width:100%;height:auto;display:block;background:#1d2b2e}
       <div id="intelList"></div>
       <h2 class="mt">警戒網</h2>
       <div class="sensor"><div class="sh"><b>特設監視艇</b><span>早い／曖昧</span></div><p>機数は概数、高度は不明。襲われ通信途絶も。</p></div>
-      <div class="sensor"><div class="sh"><b>警戒機乙（乙情報盤）／警戒機甲（甲情報盤）</b><span>乙は高度測定可（誤差あり）／甲は高度測定不能</span></div><p>乙は距離・方位に加え高度も測定する（誤差を含む。荒天時は測定不能、または誤差が非常に大きい）。甲は警戒線を区間ごとに探知し、通過した区間名で報告する。通過の事実のみで高度は測れない。乙は内陸へ入るほど位置・高度とも粗く不安定になる。</p></div>
+      <div class="sensor"><div class="sh"><b>警戒機乙（乙情報盤）／警戒機甲（甲情報盤）</b><span>乙は高度測定可（誤差あり）／甲は高度測定不能</span></div><p>乙は距離・方位に加え高度も測定する（誤差を含む。荒天時は測定不能、または誤差が非常に大きい）。甲は警戒線を区間ごとに探知し、通過した区間名で報告する。通過の事実のみで高度は測れない。乙は内陸へ入るほど地形反射に埋もれ、探知そのものが稀になる（入っても位置・高度は粗く不安定）。内陸の敵情は監視哨報告が頼りになる。</p></div>
       <div class="sensor"><div class="sh"><b>防空監視哨</b><span>正確／遅い</span></div><p>哨所周辺のみ。夜間・悪天候で精度低下。敵味方の判明は監視哨の目視確認による ― 判明するまで、監視艇・警戒機甲・乙の報告はすべて敵味方不明として上がる。ただし警戒機甲・乙は作戦開始から約40分を過ぎると、判明していなくてもすべて敵として報告する（監視哨・監視艇は従来どおり）。</p></div>
       <div id="sensorBox"></div>
     </section>
@@ -2156,7 +2156,7 @@ function renderSensors(){
   html+='<li><b>敵味方の判明は監視哨の目視確認による</b> ― 監視艇・警戒機甲・乙の報告は、判明するまで<b>敵味方不明</b>として上がる。夜間・荒天では目視で確認できる割合が下がり、警戒機乙基地が故障・調整で抜けている間も確認が遅れるため、敵味方不明のままの報告が増える。ただし<b>警戒機甲・乙は作戦開始から約40分を過ぎると、判明していなくてもすべて敵として報告する</b>（監視哨・監視艇の報告は従来どおり）</li>';
   html+='<li>出撃：通常時は同時発進数に上限はないが、<b>夜間は夜間戦闘機（第53戦隊）のみ出動可能</b>、<b>荒天時は同時に出動できるのは'+WX_SORTIE_LIMIT+'隊まで</b>に制限される。部隊タブの「全力出動」で出動可能な全航空隊を一斉に出動させられるが、夜間・荒天の制限は全力出動にも適用される（出動中・帰投中・補給・整備中・燃料不足の隊は除く）。燃料は上昇・交戦で速く減り（滞空 約45〜70分）、着陸後は補給・整備に約16分</li>';
   html+='<li>警戒機甲 警戒線：'+KO_NAMES+' ― <b>区間ごとに分割して探知</b>し、通過した区間名（例：御前崎―下田）で報告する。通過した区間だけが甲情報盤と情報地図盤で赤く点灯し、消灯時の警戒線は黒。分かるのは区間と通過の有無のみ。<b>甲は高度を測れない</b></li>';
-  html+='<li>警戒機乙は<b>内陸部で精度低下</b>（地形反射）― 位置・高度とも粗くなり、航跡は乱れ・途切れ、報告間隔も開く。内陸の追跡は監視哨の目視が要</li>';
+  html+='<li>警戒機乙は<b>内陸部ではほとんど探知できない</b>（地形反射）― 内陸では大半の走査が捉え損ねて報告は稀にしか入らず、入っても位置・高度は粗く、航跡は乱れ・途切れる。内陸の追跡は監視哨の報告が頼り</li>';
   html+='<li>防空監視哨 全'+POSTS.length+'哨：'+(sc.postRange>=50?'目視・聴音とも良好': sc.postRange>=25?'悪天候で目視範囲は半減以下':'夜間 ― 目視ほぼ不能、聴音のみ')+'（有効範囲 約'+Math.round(sc.postRange*0.9)+'km相当）</li>';
   html+='<li>監視哨は夜間・荒天では目視できず、機数・種類・高度が<b>不明</b>のまま、聴音による「爆音 大／小」だけで伝えることがある（情報標示盤でも不明のままとなり、代わりに爆音の大小が示される）</li>';
   html+='</ul></div>';
@@ -2975,11 +2975,14 @@ function setIntelErr(e, mag){
 // Radar (Otsu) inland degradation: the Tachi-6 stations all sit on the coast
 // (plus Hachijo in the far south). The deeper a formation gets inland — away
 // from every coastal station, into ground clutter and the western hills —
-// the coarser and less stable its radar picture becomes: position error and
-// count spread grow, reports arrive less often, and plotted track points
-// jitter or drop out entirely. Factor 1 on the coast / south sea, up to
-// about 3.4 deep inland. Observation posts are NOT degraded this way, so
-// inland the posts' visual reports become the reliable source.
+// the weaker its radar picture becomes, at the most basic level first:
+// DETECTION itself fails on most sweeps, so deep inland an Otsu report is
+// a rare event rather than a degraded one. What does get through is also
+// coarser and less stable: position error and count spread grow, reports
+// arrive far less often, and plotted track points jitter or drop out
+// entirely. Factor 1 on the coast / south sea, up to about 3.4 deep
+// inland. Observation posts are NOT degraded this way, so inland the
+// posts' visual reports become the reliable — often the only — source.
 function inlandRadarFactor(e){
   var dmin=1e9;
   RADARS.forEach(function(r){
@@ -3032,7 +3035,11 @@ function pushTrack(e){
   e.lastTrack=G.t;
   var stormT=radarStorm(G.scen);
   if(stormT && Math.random()<0.45) return; // night storm: the plot drops out entirely this cycle
-  if(f>1.7 && Math.random()<(f-1.7)*0.30) return;
+  // Inland the contact is usually too weak to plot at all: the dropout
+  // starts closer in than a mere accuracy loss would suggest, and deep
+  // inland most cycles leave no lamp — the Otsu board's track fades out
+  // over land and only firms up again as the formation nears the coast.
+  if(f>1.3 && Math.random()<Math.min(0.85,(f-1.3)*0.42)) return;
   if(!e.track) e.track=[];
   var j=(f-1)*16*(stormT?2.6:1);
   e.track.push({x:e.x+(Math.random()-0.5)*2*j, y:e.y+(Math.random()-0.5)*2*j, t:G.t});
@@ -3134,7 +3141,7 @@ function applyReport(rep){
       it.radarAlt=null; it.radarAltErr=null; it.radarAltBad=false;
       altTxt= stormR? '<b>高度は測定不能（夜間＋荒天 ― 警戒機乙でも高度を測れない）</b>' : (sc.badWx? '<b>高度は測定不能（荒天 ― 警戒機乙でも高度を測れない。この報告では高度不明）</b>' : '<b>高度は測定不能（この報告では警戒機乙で高度を掴めず）</b>');
     }
-    log('<span class="src-tag">警戒機乙</span>'+rep.name+'：'+(radarCallsEnemy(e)?'':'<b>敵味方不明</b> ― ')+'距離・方位を測定。反射強度より '+it.countLo+'〜'+it.countHi+'機と推定。'+altTxt+'。'+(stormR?' <b>夜間＋荒天で警戒機乙は著しく不正確</b> ― 雨の反射に埋もれ、航跡は大きく乱れる。一部基地（勝浦・千倉）は稼働せず。監視哨と監視艇が頼り。':(rf>=1.6?' <b>内陸部では地形反射で位置・高度が粗く不安定</b> ― 乙情報盤の航跡も乱れる。監視哨の確認が要る。':'')), first?'bad':'');
+    log('<span class="src-tag">警戒機乙</span>'+rep.name+'：'+(radarCallsEnemy(e)?'':'<b>敵味方不明</b> ― ')+'距離・方位を測定。反射強度より '+it.countLo+'〜'+it.countHi+'機と推定。'+altTxt+'。'+(stormR?' <b>夜間＋荒天で警戒機乙は著しく不正確</b> ― 雨の反射に埋もれ、航跡は大きく乱れる。一部基地（勝浦・千倉）は稼働せず。監視哨と監視艇が頼り。':(rf>=1.6?' <b>内陸部では地形反射で探知が不安定、位置・高度も粗い</b> ― 乙情報盤の航跡も乱れ・途切れる。内陸では監視哨の報告が頼り。':'')), first?'bad':'');
   }
   if(rep.type==='post'){
     // Observation post at night or in bad weather: often it cannot SEE the
@@ -3231,8 +3238,11 @@ function checkSensors(e){
   // detection its REAL projected position (139.79E / 33.12N, south of the wall
   // board) is used — so a formation south of Hachijo is caught by Hachijo
   // first and its track starts south of the island on the Otsu floor board.
-  // Inland, the radar picture also arrives less often: the report interval
-  // stretches with the inland factor (6 min on the coast, up to ~15 inland).
+  // Inland, the radar picture also arrives far less often: the report
+  // interval stretches with the inland factor (6 min on the coast, up to
+  // ~23 deep inland) — and most of those cycles then miss the contact
+  // entirely (see the inland miss below), so over land an Otsu report is
+  // the exception, not the rule.
   // This section also runs for a fleeing formation (see the note above):
   // over land the inland degradation still applies, but over the sea the
   // coastal stations hold it and the track lamps keep following.
@@ -3241,7 +3251,7 @@ function checkSensors(e){
   // (Katsuura / Chikura, the mobile sets) are off the air entirely, the rest
   // reach barely half as far and report only every ~18 minutes.
   var storm=radarStorm(sc);
-  var radarGap=6+Math.round((rfR-1)*4)+(storm?12:0);
+  var radarGap=6+Math.round((rfR-1)*7)+(storm?12:0);
   if(!G.radarDown) G.radarDown={};
   if(!rDead&&G.t-e.lastRadar>=radarGap){
     for(var j=0;j<RADARS.length;j++){
@@ -3265,7 +3275,17 @@ function checkSensors(e){
         }
         // A sweep can also simply miss the contact this cycle even
         // though the station is up — the miss costs a full cycle.
+        // Inland this stops being the exception: every Otsu set sits on
+        // the coast, so the deeper a formation gets inland the more its
+        // echo drowns in ground return and terrain shadow, and most
+        // sweeps register nothing at all. The inland miss grows with the
+        // inland factor until, deep inland, only about one sweep in five
+        // finds the formation — over land the room lives on the
+        // observation posts, and the Otsu picture only picks a formation
+        // up again as it comes back toward the coast.
         var missP= sc.badWx? 0.22 : (sc.radarErr>=1.3? 0.12 : 0.05);
+        var inlandMiss=Math.min(0.78,(rfR-1)*0.33);
+        missP=1-(1-missP)*(1-inlandMiss);
         if(Math.random()<missP){ e.lastRadar=G.t; continue; }
         e.lastRadar=G.t; scheduleReport(1,{type:'radar', eid:e.id, name:r.name, height:r.height}); break;
       }
@@ -3626,18 +3646,43 @@ function tick(){
   if(aaChanged) renderAA();
   droneUpdate(); // the bombers' low drone over Tokyo, while they are overhead
   updateHUD(); drawMap();
-  // end condition
-  // The operation does NOT end when the bombs fall. It ends only once
-  // every formation has bombed — including any surprise second drop on
-  // the way home — AND has actually withdrawn off the board (gone), so
-  // the room watches the whole withdrawal on the posts. The queueDone
-  // fallback is only a long-stop for stragglers that somehow never leave:
-  // it cannot close the game while a formation is still on the board
-  // within a normal withdrawal time.
-  var allDone = G.spawnQueue.length>0 && G.enemies.length>=G.spawnQueue.length && G.enemies.every(function(e){return e.bombed&&e.gone&&!secondPending(e);});
-  var queueDone = G.t> (G.spawnQueue.length? G.spawnQueue[G.spawnQueue.length-1].at+240 : 240);
-  if((allDone&&G.t>20)|| (queueDone&&G.enemies.every(function(e){return e.bombed&&!secondPending(e);}))) {
-    if(G.enemies.length>0) finishGame();
+  // end condition — deliberately late: the operation runs until the
+  // raid has completely left the mainland and the withdrawal is
+  // confirmed. ALL of these must hold before the room stands down:
+  //   1. every wave has arrived (all formations spawned),
+  //   2. every formation has bombed — including any surprise second
+  //      drop on the way home (a pending second strike means the
+  //      formation is a live inbound again, never a withdrawal),
+  //   3. every formation is withdrawing (retreating), has left the
+  //      mainland's sky (no formation still overMainland) AND has
+  //      actually flown off the board (gone) — so the game can NEVER
+  //      close just after a drop, nor while any enemy remains over
+  //      the mainland,
+  //   4. and the withdrawal is then CONFIRMED: 12 more minutes of
+  //      watching with nothing left on the board before the finish.
+  //      This confirmation watch is what stretches the operation
+  //      well past the last bomb.
+  // The only long-stop is far later than the old one (last wave +600)
+  // and even it refuses to close while a formation is still over the
+  // mainland or still carries a second load: it exists solely for a
+  // straggler circling over the open sea forever.
+  var allSpawned = G.spawnQueue.length>0 && G.enemies.length>=G.spawnQueue.length;
+  var anyOverMainland = G.enemies.some(function(e){ return !e.gone && overMainland(e.x,e.y); });
+  var allCleared = allSpawned && G.enemies.length>0 && G.enemies.every(function(e){ return e.bombed && e.retreating && e.gone && !secondPending(e); });
+  if(allCleared && !anyOverMainland){
+    if(G.retreatConfirmSince==null){
+      G.retreatConfirmSince=G.t;
+      log('全編隊が本土上空を離れ、盤外へ去った。監視哨・警戒機甲・乙に残存機のないことを確認中 ― 遁走の確認が取れるまで作戦は続く。','warn');
+    }
+    $('phaseLabel').textContent='遁走確認中 ― 全編隊の本土離脱を確認している';
+    if(G.t-G.retreatConfirmSince>=12 && G.t>20) finishGame();
+  } else {
+    if(G.retreatConfirmSince!=null && !allCleared) G.retreatConfirmSince=null;
+    var lastAt = G.spawnQueue.length? G.spawnQueue[G.spawnQueue.length-1].at : 0;
+    if(allSpawned && G.t>lastAt+600 && G.enemies.length>0 && !anyOverMainland && G.enemies.every(function(e){return e.bombed&&!secondPending(e);})){
+      log('洋上を旋回し続ける残存編隊あり ― 本土上空には既に敵影なし。長時間の監視の末、遁走と認める。','warn');
+      finishGame();
+    }
   }
   renderRoom();
   if(G.t%5===0){ renderIntel(); renderBroadcast(); }
@@ -4031,7 +4076,7 @@ function buildNewspaper(total, score, prodTotal, grade){
 function finishGame(){
   G.over=true; G.running=false; clearInterval(timer); timer=null; droneStop();
   $('pauseBtn').disabled=true;
-  log('全目標の投弾が終わり、盤外への遁走を確認した。各地区の被害報告を取りまとめよ。','warn');
+  log('全編隊が本土上空を離れ、盤外への遁走を確認した。各地区の被害報告を取りまとめよ。','warn');
   var total=Math.round(G.damage);
   // Production loss: minutes spent under an alert — factories stopped or slowed — plus
   // fatigue from over-early broadcasts. The grade is judged on damage PLUS
@@ -4051,11 +4096,13 @@ function finishGame(){
   var attritionRate= totalEnemy>0? kills/totalEnemy : 0;
   var attritionPct= Math.round(attritionRate*1000)/10;
   var attritionPctTxt= (attritionPct%1===0? String(Math.round(attritionPct)) : String(attritionPct));
-  // Attrition credit: 150 per 100% attrition (10% ≈ 15, 20% ≈ 30),
-  // capped at 55 so damage still matters. The grade is judged on the
-  // combined loss MINUS this credit, so shooting the raid down counts
-  // even when some bombs still fell.
-  var attritionCredit= Math.min(55, Math.round(attritionRate*150));
+  // Attrition credit — strengthened: 250 per 100% attrition
+  // (10% ≈ 25, 20% ≈ 50, 30% ≈ 75), capped at 90. Shooting the raid
+  // down is now weighted heavily: the grade is judged on the combined
+  // loss MINUS this credit, and the grade bumps below also trigger at
+  // lower attrition than before, so a high kill count lifts the
+  // assessment even when some bombs still fell.
+  var attritionCredit= Math.min(90, Math.round(attritionRate*250));
   var evalScore= Math.max(0, score-attritionCredit);
   // counterfactual hints
   var rows=G.results.map(function(r){
@@ -4063,16 +4110,16 @@ function finishGame(){
   }).join('');
   var grade, verdict;
   if(evalScore<=28){ grade='甲 ― 防空成功'; verdict= attritionRate>=0.12? '警報・迎撃・高射の連携が機能し、敵に大きな損耗を与えた。被害は想定を大きく下回る。' : '警報・迎撃・高射の連携が機能した。被害は想定を大きく下回る。'; }
-  else if(evalScore<=42&&attritionRate>=0.18){ grade='甲 ― 防空成功'; verdict='被害は小さくはないが、敵損耗率 '+attritionPctTxt+'% は極めて大きく、敵編隊は大きな打撃を受けて遁走した。損耗の大きさを重く見て甲と評価する。'; }
+  else if(evalScore<=50&&attritionRate>=0.20){ grade='甲 ― 防空成功'; verdict='被害は小さくはないが、敵損耗率 '+attritionPctTxt+'% は極めて大きく、敵編隊は大きな打撃を受けて遁走した。損耗の大きさを重く見て甲と評価する。'; }
   else if(evalScore<=55){ grade='乙 ― 損害軽微ならずも防戦成立'; verdict='主要目標への集中投弾は防げたが、警報の遅れた地区、迎撃の届かなかった編隊が被害を広げた。'; }
-  else if(evalScore<=72&&attritionRate>=0.18){ grade='乙 ― 損害軽微ならずも防戦成立'; verdict='被害は大きかったが、敵損耗率 '+attritionPctTxt+'% の戦果がそれを補った。敵は多大な代償を払って投弾したのであり、防戦は成立したと評価する。'; }
+  else if(evalScore<=80&&attritionRate>=0.20){ grade='乙 ― 損害軽微ならずも防戦成立'; verdict='被害は大きかったが、敵損耗率 '+attritionPctTxt+'% の戦果がそれを補った。敵は多大な代償を払って投弾したのであり、防戦は成立したと評価する。'; }
   else if(evalScore<=95){ grade='丙 ― 被害大'; verdict='判断の遅れがそのまま被害となった。警報のタイミングと迎撃点の選定を復習せよ。'; }
-  else if(attritionRate>=0.23){ grade='丙 ― 被害大'; verdict='被害は甚大だが、敵損耗率 '+attritionPctTxt+'% と敵にも甚大な損耗を与えた。防空が崩壊したとは言えず、迎撃の敢闘は評価される。'; }
+  else if(attritionRate>=0.20){ grade='丙 ― 被害大'; verdict='被害は甚大だが、敵損耗率 '+attritionPctTxt+'% と敵にも甚大な損耗を与えた。防空が崩壊したとは言えず、迎撃の敢闘は評価される。'; }
   else { grade='丁 ― 防空崩壊に近い'; verdict='敵はほぼ妨害なく投弾した。作戦室の存在意義が問われる結果である。'; }
   if(attritionCredit>0){
-    if(attritionRate>=0.25) verdict+=' 敵損耗は '+kills+'機／来襲 '+totalEnemy+'機（損耗率 '+attritionPctTxt+'%）― 極めて大きな戦果であり、評価控除 '+attritionCredit+' が大きく効いた。この損耗は敵の次回作戦をも鈍らせる。';
-    else if(attritionRate>=0.15) verdict+=' 敵損耗は '+kills+'機／来襲 '+totalEnemy+'機（損耗率 '+attritionPctTxt+'%）― 大きな戦果として評価控除 '+attritionCredit+' を適用した。';
-    else if(attritionRate>=0.08) verdict+=' 敵損耗は '+kills+'機／来襲 '+totalEnemy+'機（損耗率 '+attritionPctTxt+'%）― 戦果として評価控除 '+attritionCredit+' を適用した。';
+    if(attritionRate>=0.30) verdict+=' 敵損耗は '+kills+'機／来襲 '+totalEnemy+'機（損耗率 '+attritionPctTxt+'%）― 極めて大きな戦果であり、評価控除 '+attritionCredit+' が大きく効いた。この損耗は敵の次回作戦をも鈍らせる。';
+    else if(attritionRate>=0.20) verdict+=' 敵損耗は '+kills+'機／来襲 '+totalEnemy+'機（損耗率 '+attritionPctTxt+'%）― 大きな戦果として評価控除 '+attritionCredit+' を適用した。';
+    else if(attritionRate>=0.10) verdict+=' 敵損耗は '+kills+'機／来襲 '+totalEnemy+'機（損耗率 '+attritionPctTxt+'%）― 戦果として評価控除 '+attritionCredit+' を適用した。';
     else verdict+=' 敵損耗は '+kills+'機／来襲 '+totalEnemy+'機（損耗率 '+attritionPctTxt+'%）― 小さくはない戦果として評価控除 '+attritionCredit+' を適用した。';
   } else if(totalEnemy>0){
     verdict+=' 敵損耗は 0機／来襲 '+totalEnemy+'機（損耗率 0%）― 敵に損耗を与えられなかった分、評価控除はない。迎撃で敵を減らすことも防空の評価に入る。';
@@ -4087,8 +4134,8 @@ function finishGame(){
   var rep=$('report');
   rep.innerHTML='<h3>戦闘詳報</h3><div class="sub">'+G.scen.name+' ／ '+G.scen.timeLabel+' ― 東部軍管区司令部</div>'+
     '<table><tr><th>投弾目標</th><th class="num">投弾機数</th><th class="num">事前喪失</th><th class="num">被害指数</th><th>判断の影響（詳報）</th></tr>'+rows+'</table>'+
-    '<div class="kv mt"><div><span>総被害指数</span><b>'+total+'</b></div><div><span>生産停滞指数（過早・過長の警報 '+prodAlert+'／過早な放送等 '+prodBc+'）</span><b>'+prodTotal+'</b></div><div><span>総合損失（被害＋生産停滞）</span><b>'+score+'</b></div><div><span>敵損耗 ― 撃墜・撃破 '+kills+'機 ／ 来襲 '+totalEnemy+'機</span><b>'+attritionPctTxt+'%</b></div><div><span>損耗による評価控除（損耗率×150、上限55）</span><b>－'+attritionCredit+'</b></div><div><span>評価損失（総合損失－損耗控除）― 評価はこれで決まる</span><b>'+evalScore+'</b></div></div>'+
-    '<div class="verdict"><b>参謀評価：'+grade+'</b><br>'+verdict+'<br><span style="color:var(--ink-dim)">評価は被害指数に生産停滞指数を加えた総合損失から、敵損耗率に応じた控除を差し引いた評価損失で決まる。損耗率10%で控除15、20%で控除30（上限55）― 敵を多く落とすほど、同じ被害でも評価は上がる。警報は早ければ避難が進んで被害は減るが、発令中は管内の工場が止まり生産停滞が積み上がる ― 早さと被害軽減の釣り合いが判断の要点である。被害指数そのものは、警報のリードタイム、高射砲の射撃準備、戦闘機の会敵時間・撃墜数から算出された。</span></div>'+
+    '<div class="kv mt"><div><span>総被害指数</span><b>'+total+'</b></div><div><span>生産停滞指数（過早・過長の警報 '+prodAlert+'／過早な放送等 '+prodBc+'）</span><b>'+prodTotal+'</b></div><div><span>総合損失（被害＋生産停滞）</span><b>'+score+'</b></div><div><span>敵損耗 ― 撃墜・撃破 '+kills+'機 ／ 来襲 '+totalEnemy+'機</span><b>'+attritionPctTxt+'%</b></div><div><span>損耗による評価控除（損耗率×250、上限90）</span><b>－'+attritionCredit+'</b></div><div><span>評価損失（総合損失－損耗控除）― 評価はこれで決まる</span><b>'+evalScore+'</b></div></div>'+
+    '<div class="verdict"><b>参謀評価：'+grade+'</b><br>'+verdict+'<br><span style="color:var(--ink-dim)">評価は被害指数に生産停滞指数を加えた総合損失から、敵損耗率に応じた控除を差し引いた評価損失で決まる。損耗率10%で控除25、20%で控除50、30%で控除75（上限90）と、撃墜の比重を大きくした ― 敵を多く落とすほど、同じ被害でも評価は上がりやすく、損耗率20%以上では被害が大きくても等級そのものが引き上げられる。警報は早ければ避難が進んで被害は減るが、発令中は管内の工場が止まり生産停滞が積み上がる ― 早さと被害軽減の釣り合いが判断の要点である。被害指数そのものは、警報のリードタイム、高射砲の射撃準備、戦闘機の会敵時間・撃墜数から算出された。</span></div>'+
     buildNewspaper(total, evalScore, prodTotal, grade)+
     '<div class="flex mt"><button class="btn" onclick="location.reload()">作戦室を閉じ、最初からやり直す</button></div>';
   rep.classList.add('show');
