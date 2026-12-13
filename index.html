@@ -1446,7 +1446,7 @@ function sndRadio(){ // studio cue: chime + a breath of static before the announ
 // is spoken at all. Everything is feature-detected and wrapped in
 // try/catch: where speech synthesis is unavailable the game proceeds
 // without a voice. ==
-var TTS={on:true, _kind:null, _lastReportAt:0, _lastReportKey:{}, _lastReportKeyAt:{}, _lastEventAt:0, _lastEventKey:null, _lastEventKeyAt:0, _cachedVoices:[], _primed:false, _pendingSpeak:null, _queue:[], _speaking:false, _curId:0, _watchdog:null, _resumeIv:null};
+var TTS={on:true, _kind:null, _lastReportAt:0, _lastReportKey:{}, _lastReportKeyAt:{}, _lastEventAt:0, _lastEventKey:null, _lastEventKeyAt:0, _contactAt:{}, _cachedVoices:[], _primed:false, _pendingSpeak:null, _queue:[], _speaking:false, _curId:0, _watchdog:null, _resumeIv:null};
 function bcVoices(){
   try{
     var v=(window.speechSynthesis&&window.speechSynthesis.getVoices())||[];
@@ -1652,6 +1652,10 @@ function bcSpeechText(text){ // the text handed to the speech synthesiser.
   // so a withdrawing enemy is announced 「〜へとんそうちゅう」。会敵 is
   // read かいてき — the kanji stays as-is on screen and in the log; only
   // the spoken copy is converted, exactly like the readings above.
+  // 目下射撃中 (an AA battery firing right now) is read
+  // もっかしゃげきちゅう — 目下 on its own is too easily read もくか,
+  // so the whole phrase is spelled out, and a bare 射撃中 is likewise
+  // fixed to しゃげきちゅう.
   if(!text) return text;
   var s=String(text);
   s=s.replace(/第(\d+)梯団/g,function(_,d){ return 'だい'+numJa(parseInt(d,10))+'ていだん'; });
@@ -1670,6 +1674,8 @@ function bcSpeechText(text){ // the text handed to the speech synthesiser.
   s=s.replace(/遁走/g,'とんそう');
   s=s.replace(/侵入せる/g,'しんにゅうせる');
   s=s.replace(/会敵/g,'かいてき');
+  s=s.replace(/目下射撃中/g,'もっかしゃげきちゅう');
+  s=s.replace(/射撃中/g,'しゃげきちゅう');
   return s;
 }
 function speakBroadcast(text){ // reads the on-screen manuscript text aloud
@@ -1752,7 +1758,7 @@ function speakReportShort(rep,e,bi){
 }
 // ---- Key-event speech: the moments the room must not miss are also
 // spoken — a squadron scrambling （発進）, an AA battery opening fire
-// （射撃中）, bombs falling on a city （投弾）. Same unified 読み上げ
+// （目下射撃中）, bombs falling on a city （投弾）. Same unified 読み上げ
 // switch, same male-voice selection, spoken at event priority —
 // ahead of plain reports, behind alerts and broadcasts, and never
 // over a 東部軍管区情報 broadcast. Throttled harder
@@ -1766,6 +1772,25 @@ function speakEvent(text){
   if(TTS._lastEventKey===text&&now-(TTS._lastEventKeyAt||0)<45000) return;
   TTS._lastEventKey=text; TTS._lastEventKeyAt=now; TTS._lastEventAt=now;
   speakJa(text,'event');
+}
+// ---- Contact speech: when a squadron meets the enemy — whether it was
+// led to an ordered intercept point or found the formation by its own
+// search （自動索敵） — the room hears 「〇〇戦隊、会敵」 (会敵 read
+// かいてき, via bcSpeechText). This does NOT go through speakEvent:
+// that throttle drops any second event within five real seconds, which
+// would swallow a second squadron making contact in the same minute.
+// Instead it queues directly at event priority through speakJa, so
+// simultaneous contacts are read one after another. Per-squadron
+// dedupe lives in the caller (contactSet: once per formation until the
+// squadron has drawn well clear of it) plus a short real-time guard
+// here against range-edge flicker re-announcing the same squadron.
+function speakContact(name){
+  if(!TTS.on||!name) return;
+  if(!TTS._contactAt) TTS._contactAt={};
+  var now=Date.now();
+  if(now-(TTS._contactAt[name]||0)<6000) return;
+  TTS._contactAt[name]=now;
+  speakJa(name+'、会敵','event');
 }
 // ---- Alert speech: issuing 警戒警報 / 空襲警報 is also read aloud, in
 // the announcement form 「千葉地区、千葉地区、空襲警報発令。」 — the
@@ -2045,7 +2070,7 @@ function renderFighters(){
 function scramble(f, silent){
   var block=scrambleBlock(f);
   if(block){ log(f.name+' 発進不可 ― '+block,'warn'); return; }
-  f.status='上昇中'; f.alt=0; f.fuelWarned=false; f.missReported=false; f.engagedOrder=false; f.autoContact=false;
+  f.status='上昇中'; f.alt=0; f.fuelWarned=false; f.missReported=false; f.engagedOrder=false; f.autoContact=false; f.contactSet={};
   log(f.name+'（'+f.base+'）発進。目標高度 '+f.targetAlt+'m へ上昇開始 ― 史実の上昇性能では到達まで約'+Math.max(1,Math.round(climbEta(f)))+'分。高高度ほど上昇は鈍る。','good');
   if(!silent) speakEvent(f.name+'、発進');
   if(f.ix==null) log(f.name+' 迎撃点未指示 ― このままでは自動索敵で交戦し、撃墜率は指示時より落ちる。地図クリックで会合点を指示せよ。','warn');
@@ -2071,7 +2096,7 @@ function renderAA(){
   box.appendChild(aaHead);
   G.aa.forEach(function(a){
     var div=document.createElement('div'); div.className='unit';
-    div.innerHTML='<div class="uh"><b>'+a.name+'</b>'+(a.firing?'<span class="aa-firing">射撃中</span>':'<span>'+a.status+'</span>')+'</div><p>陣地：'+a.place+' ／ 有効射程圏 地図参照 ／ 撃墜 '+(a.kills||0)+'機</p><p class="hint">'+aaPostureLabel(a)+'</p>';
+    div.innerHTML='<div class="uh"><b>'+a.name+'</b>'+(a.firing?'<span class="aa-firing">目下射撃中</span>':'<span>'+a.status+'</span>')+'</div><p>陣地：'+a.place+' ／ 有効射程圏 地図参照 ／ 撃墜 '+(a.kills||0)+'機</p><p class="hint">'+aaPostureLabel(a)+'</p>';
     var row=document.createElement('div'); row.className='row';
     function mk(label, st){ var b=document.createElement('button'); b.className='btn small'+(a.status===st?' active':''); b.textContent=label; b.disabled=!G.running; b.onclick=function(){ a.status=st; log(a.name+'（'+a.place+'）'+st+'。'); renderAA(); }; return b; }
     row.appendChild(mk('待機','待機')); row.appendChild(mk('警戒態勢','警戒態勢')); row.appendChild(mk('射撃準備完了','射撃準備完了'));
@@ -2877,14 +2902,14 @@ canvas.addEventListener('click',function(ev){
     var applied=[];
     (G.placingGroup||[]).forEach(function(id){
       var gf=G.fighters.filter(function(z){return z.id===id})[0];
-      if(gf&&gf.status!=='待機'&&gf.status!=='帰投中'&&gf.status!=='補給中'){ gf.ix=x; gf.iy=y; gf.missReported=false; gf.engagedOrder=false; gf.autoContact=false; if(gf.status==='上昇中'||gf.status==='迎撃中') gf.status='迎撃中'; applied.push(gf.name); }
+      if(gf&&gf.status!=='待機'&&gf.status!=='帰投中'&&gf.status!=='補給中'){ gf.ix=x; gf.iy=y; gf.missReported=false; gf.engagedOrder=false; gf.autoContact=false; gf.contactSet={}; if(gf.status==='上昇中'||gf.status==='迎撃中') gf.status='迎撃中'; applied.push(gf.name); }
     });
     if(applied.length) log(applied.join('・')+' <b>【一括・迎撃点 指示済】</b>会合点（地図座標 '+Math.round(x)+','+Math.round(y)+')へ向かえ ― '+applied.length+'隊に同一の迎撃点を指示。各隊のカードに「指示済」表示が出て、情報地図盤には◎印と戦隊名が残る。','good');
     G.placingFor=null; G.placingGroup=null; renderFighters(); drawMap(); return;
   }
   if(G.placingFor){
     var f=G.fighters.filter(function(z){return z.id===G.placingFor})[0];
-    if(f){ f.ix=x; f.iy=y; f.missReported=false; f.engagedOrder=false; f.autoContact=false; if(f.status==='上昇中'||f.status==='迎撃中') f.status='迎撃中';
+    if(f){ f.ix=x; f.iy=y; f.missReported=false; f.engagedOrder=false; f.autoContact=false; f.contactSet={}; if(f.status==='上昇中'||f.status==='迎撃中') f.status='迎撃中';
       log(f.name+' <b>【迎撃点 指示済】</b>会合点（地図座標 '+Math.round(x)+','+Math.round(y)+')へ向かえ ― 部隊カードに「指示済」表示が出て、情報地図盤には◎印と戦隊名が残る。','good'); }
     G.placingFor=null; renderFighters(); drawMap(); return;
   }
@@ -3465,6 +3490,15 @@ function tick(){
     // less sure than a well-judged ordered intercept, so its kill
     // probability is cut to under half (×0.45).
     var directed=f.ix!=null;
+    // Contact bookkeeping for the 「〇〇戦隊、会敵」 announcement: a
+    // formation the squadron has drawn well clear of (or that is gone /
+    // has finished bombing) is forgotten, so meeting it again later is
+    // announced again; while it stays in reach it is announced once.
+    if(!f.contactSet) f.contactSet={};
+    Object.keys(f.contactSet).forEach(function(cid){
+      var ce=null; G.enemies.forEach(function(z){ if(z.id===cid) ce=z; });
+      if(!ce||ce.gone||(ce.bombed&&!secondPending(ce))||distTo(f.x,f.y,ce.x,ce.y)>=60) delete f.contactSet[cid];
+    });
     G.enemies.forEach(function(e){
       // A formation still carrying a second load (secondPending) is a live
       // target again even though it has already bombed once; a formation
@@ -3473,6 +3507,7 @@ function tick(){
       if(e.bombed&&!secondPending(e)) return;
       var ed=distTo(f.x,f.y,e.x,e.y);
       if(ed<34){
+        if(!f.contactSet[e.id]){ f.contactSet[e.id]=true; speakContact(f.name); }
         if(!directed&&!f.autoContact){ f.autoContact=true; log(f.name+' 迎撃点未指示 ― 自動索敵により敵編隊を捕捉、交戦に入る。指示迎撃より撃墜率は低い。','warn'); }
         var altDiff=Math.abs(f.alt-e.alt);
         var p=0.16*sc.fighterEff*(altDiff<800?1: altDiff<1800?0.4:0.08);
@@ -3521,12 +3556,12 @@ function tick(){
   // early alert cost accrues: air-raid alert with target >50min away
   // (handled at bombing resolution via lead time)
   // AA batteries engage any unbombed formation inside their range circle:
-  // while a battery fires, its row shows a blinking 射撃中 and its map
+  // while a battery fires, its row shows a blinking 目下射撃中 and its map
   // circle burns bright with muzzle flashes (see renderAA / drawMap).
   var aaChanged=false;
   G.aa.forEach(function(a){
     var firing=G.enemies.some(function(e){ return !e.gone&&(!e.bombed||secondPending(e))&&distTo(e.x,e.y,a.x,a.y)<a.range; });
-    if(firing&&!a.firing){ log(a.name+'（'+a.place+'）射撃開始 ― 圏内の敵編隊に弾幕射撃。','warn'); speakEvent(a.name+'、射撃中'); }
+    if(firing&&!a.firing){ log(a.name+'（'+a.place+'）射撃開始 ― 圏内の敵編隊に弾幕射撃。','warn'); speakEvent(a.name+'、目下射撃中'); }
     if(firing!==!!a.firing) aaChanged=true;
     a.firing=firing;
     // Shoot-down rolls while the battery is firing: the chance rides on
@@ -4081,7 +4116,7 @@ document.querySelectorAll('#r-units .subtabbtn').forEach(function(b){
 });
 // The 部隊 tab label (and the phone dock's 部隊 button) carries the live
 // counts even while the tab itself is closed / another tab is open:
-// fighters airborne （出動中 ○隊） and AA batteries firing （射撃中 ○隊）.
+// fighters airborne （出動中 ○隊） and AA batteries firing （目下射撃中 ○隊）.
 // Refreshed from renderFighters / renderAA and on every HUD tick, so it
 // tracks status changes as they happen.
 function updateUnitTab(){
@@ -4092,7 +4127,7 @@ function updateUnitTab(){
   }
   var parts=[];
   if(air) parts.push('出動中 '+air+'隊');
-  if(firing) parts.push('射撃中 '+firing+'隊');
+  if(firing) parts.push('目下射撃中 '+firing+'隊');
   var txt=parts.join(' ・ ');
   document.querySelectorAll('.unitsStat').forEach(function(el){ el.textContent=txt; el.style.display=txt?'':'none'; });
 }
