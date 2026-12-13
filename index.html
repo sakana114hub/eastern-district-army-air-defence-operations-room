@@ -2356,9 +2356,9 @@ function drawMap(){
   // --- sensor network (historical layout) ---
   // radar Ko fence line
   var koLit=G && G.t<G.koLitUntil;
-  ctx.strokeStyle=koLit?'rgba(255,59,38,0.95)':'rgba(193,154,46,0.45)'; ctx.setLineDash([2,5]); ctx.lineWidth=koLit?3:1.5;
+  ctx.strokeStyle=koLit?'rgba(255,59,38,0.98)':'rgba(216,172,52,0.9)'; ctx.setLineDash([9,5]); ctx.lineWidth=koLit?5.5:3.5;
   ctx.beginPath(); KO_POINTS.forEach(function(p,i){ if(i===0) ctx.moveTo(p[0],p[1]); else ctx.lineTo(p[0],p[1]); }); ctx.stroke(); ctx.setLineDash([]);
-  ctx.fillStyle='rgba(193,154,46,0.8)'; ctx.font='10px sans-serif'; var kolb=LL(140.65,36.40); ctx.fillText('電波警戒機（甲）警戒線',kolb[0],kolb[1]);
+  ctx.fillStyle=koLit?'rgba(255,110,90,0.95)':'rgba(216,172,52,0.95)'; ctx.font='bold 11px sans-serif'; var kolb=LL(140.65,36.40); ctx.fillText('電波警戒機（甲）警戒線',kolb[0],kolb[1]);
   // radar Otsu stations + range
   RADARS.forEach(function(r){
     if(!r.offmap){ ctx.strokeStyle='rgba(127,176,201,0.16)';
@@ -2454,9 +2454,8 @@ function drawMap(){
     ctx.beginPath(); ctx.arc(c.x,c.y,7,0,Math.PI*2); ctx.fill();
     ctx.strokeStyle='#141612'; ctx.stroke();
     ctx.fillStyle='#e6dfc2'; ctx.font='bold 13px serif'; ctx.fillText(c.name,c.x+11,c.y+4);
-    ctx.fillStyle='rgba(216,210,184,0.6)'; ctx.font='10px sans-serif'; ctx.fillText(c.sub,c.x+11,c.y+17);
-    if(dmg>0){ ctx.fillStyle='#e08a80'; ctx.font='10px sans-serif'; ctx.fillText('被害 '+Math.round(dmg),c.x+11,c.y+29); }
-    if(fire>=2){ ctx.fillStyle='#ffb37a'; ctx.font='bold 10px sans-serif'; ctx.fillText('火災',c.x+11,c.y+41); }
+    if(dmg>0){ ctx.fillStyle='#e08a80'; ctx.font='10px sans-serif'; ctx.fillText('被害 '+Math.round(dmg),c.x+11,c.y+17); }
+    if(fire>=2){ ctx.fillStyle='#ffb37a'; ctx.font='bold 10px sans-serif'; ctx.fillText('火災',c.x+11,c.y+29); }
   });
   // fighter bases
   if(G) G.fighters.forEach(function(f){
